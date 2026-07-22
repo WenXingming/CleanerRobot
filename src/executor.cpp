@@ -6,11 +6,13 @@ constexpr int kDangerCoordinateAlertType = 3;
 
 }  // namespace
 
-Executor::Executor(Alert& alert) : alert_(alert) {}
+Executor::Executor(Alert& alert, Clean& clean) : alert_(alert), clean_(clean) {}
 
 void Executor::initialize(RobotConfig config) {
     pose_ = config.initial_pose();
     danger_point_ = config.danger_point();
+    clean_point_ = config.clean_point();
+    clean_point_completed_ = false;
 }
 
 Pose Executor::current_pose() const {
@@ -37,6 +39,7 @@ void Executor::execute(Command command) {
     }
 
     alert_if_at_danger_point();
+    clean_if_at_clean_point();
 }
 
 void Executor::turn_right() {
@@ -144,5 +147,13 @@ void Executor::alert_if_at_danger_point() {
         alert_.alert(kDangerCoordinateAlertType,
                      pose_.position.x,
                      pose_.position.y);
+    }
+}
+
+void Executor::clean_if_at_clean_point() {
+    if (clean_point_ && !clean_point_completed_ &&
+        pose_.position == *clean_point_) {
+        clean_.clean(pose_.position.x, pose_.position.y);
+        clean_point_completed_ = true;
     }
 }

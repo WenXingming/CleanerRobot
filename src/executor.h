@@ -1,6 +1,7 @@
 #pragma once
 
 #include "alert.h"
+#include "clean.h"
 #include "config.h"
 #include "pose.h"
 
@@ -14,7 +15,7 @@ enum class Command {
 
 class Executor {
 public:
-    explicit Executor(Alert& alert);
+    Executor(Alert& alert, Clean& clean);
 
     void initialize(RobotConfig config);
     Pose current_pose() const;
@@ -27,9 +28,13 @@ private:
     void move_forward();
     void move_backward();
     void alert_if_at_danger_point();
+    void clean_if_at_clean_point();
 
 private:
     Alert& alert_;
+    Clean& clean_;
     Pose pose_;
     std::optional<Coordinate> danger_point_;
+    std::optional<Coordinate> clean_point_;
+    bool clean_point_completed_{false};
 };

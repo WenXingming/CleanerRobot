@@ -9,6 +9,11 @@ public:
     void alert(int, int, int) override {}
 };
 
+class StubClean : public Clean {
+public:
+    void clean(int, int) override {}
+};
+
 class RecordingAlert : public Alert {
 public:
     void alert(int type, int x, int y) override {
@@ -24,6 +29,19 @@ public:
     int last_y{0};
 };
 
+class RecordingClean : public Clean {
+public:
+    void clean(int x, int y) override {
+        ++call_count;
+        last_x = x;
+        last_y = y;
+    }
+
+    int call_count{0};
+    int last_x{0};
+    int last_y{0};
+};
+
 void expect_pose(const Pose& pose, int x, int y, Heading heading) {
     EXPECT_EQ(pose.position.x, x);
     EXPECT_EQ(pose.position.y, y);
@@ -33,7 +51,8 @@ void expect_pose(const Pose& pose, int x, int y, Heading heading) {
 void expect_right_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -42,7 +61,8 @@ void expect_right_turn(Heading initial_heading, Heading expected_heading) {
 void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -51,7 +71,8 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
 void expect_turn_around(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnAround);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -60,7 +81,8 @@ void expect_turn_around(Heading initial_heading, Heading expected_heading) {
 void expect_forward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -69,7 +91,8 @@ void expect_forward(Heading heading, int expected_x, int expected_y) {
 void expect_backward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
     executor.execute(Command::Backward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -80,7 +103,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
 // 测试 Executor 是否使用自定义 RobotConfig 初始化当前位姿。
 TEST(ExecutorTest, InitializesFromRobotConfig) {
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(
         RobotConfig{Pose{Coordinate{2, 3}, Heading::South}});
 
@@ -90,7 +114,8 @@ TEST(ExecutorTest, InitializesFromRobotConfig) {
 // 测试 Executor 是否使用 RobotConfig 的默认原点和北向配置。
 TEST(ExecutorTest, InitializesFromDefaultRobotConfig) {
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{});
 
     expect_pose(executor.current_pose(), 0, 0, Heading::North);
@@ -139,7 +164,8 @@ TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
 // 测试转向、前进和后退组合执行后是否得到正确的最新状态。
 TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(
         RobotConfig{Pose{Coordinate{0, 0}, Heading::North}});
 
@@ -161,13 +187,14 @@ TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
 // 测试统一命令入口是否正确分发左右转命令。
 TEST(ExecutorTest, DispatchesTurnCommands) {
     StubAlert alert;
-    Executor right_executor{alert};
+    StubClean clean;
+    Executor right_executor{alert, clean};
     right_executor.initialize(
         RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
     right_executor.execute(Command::TurnRight);
     expect_pose(right_executor.current_pose(), 2, 3, Heading::East);
 
-    Executor left_executor{alert};
+    Executor left_executor{alert, clean};
     left_executor.initialize(
         RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
     left_executor.execute(Command::TurnLeft);
@@ -177,7 +204,8 @@ TEST(ExecutorTest, DispatchesTurnCommands) {
 // 测试连续执行多个转向命令后是否保留最新位姿状态。
 TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
     StubAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(
         RobotConfig{Pose{Coordinate{4, -1}, Heading::North}});
 
@@ -194,7 +222,8 @@ TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
 // 测试前进到危险坐标时是否上报一次类型为 3 的当前位置告警。
 TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     RecordingAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
     config.set_danger_point(Coordinate{0, 1});
     executor.initialize(config);
@@ -210,7 +239,8 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
 // 测试后退到危险坐标时是否上报一次类型为 3 的当前位置告警。
 TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
     RecordingAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
     config.set_danger_point(Coordinate{0, -1});
     executor.initialize(config);
@@ -226,7 +256,8 @@ TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
 // 测试停留在同一危险坐标并重复执行转向命令时是否每次都重新告警。
 TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
     RecordingAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
     config.set_danger_point(Coordinate{0, 1});
     executor.initialize(config);
@@ -244,7 +275,8 @@ TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
 // 测试离开危险坐标时不告警，并在重新进入时再次告警。
 TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
     RecordingAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
     config.set_danger_point(Coordinate{0, 1});
     executor.initialize(config);
@@ -265,7 +297,8 @@ TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
 // 测试未配置危险坐标时执行多种命令是否始终不触发告警。
 TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
     RecordingAlert alert;
-    Executor executor{alert};
+    StubClean clean;
+    Executor executor{alert, clean};
     executor.initialize(RobotConfig{});
 
     executor.execute(Command::Forward);
@@ -274,4 +307,66 @@ TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
     executor.execute(Command::TurnAround);
 
     EXPECT_EQ(alert.call_count, 0);
+}
+
+// 测试 Executor 到达清扫点时会调用 Clean 接口并传递坐标。
+TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_clean_point(Coordinate{0, 1});
+    executor.initialize(config);
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 1);
+    EXPECT_EQ(clean.last_x, 0);
+    EXPECT_EQ(clean.last_y, 1);
+}
+
+// 测试未配置清扫点时 Executor 不会调用 Clean 接口。
+TEST(ExecutorTest, DoesNotCleanWithoutCleanPoint) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 0);
+}
+
+// 测试机器人停留在清扫点或离开后返回时只清扫一次。
+TEST(ExecutorTest, CleansCleanPointOnlyOnce) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_clean_point(Coordinate{0, 1});
+    executor.initialize(config);
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::TurnRight);
+    executor.execute(Command::TurnLeft);
+    executor.execute(Command::Backward);
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 1);
+}
+
+// 测试 Executor 重新初始化任务后会重置清扫状态。
+TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_clean_point(Coordinate{0, 1});
+
+    executor.initialize(config);
+    executor.execute(Command::Forward);
+    executor.initialize(config);
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 2);
 }
