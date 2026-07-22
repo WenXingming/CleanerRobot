@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pose.h"
+#include "config.h"
 
 enum class Command {
     TurnLeft,
@@ -9,8 +9,8 @@ enum class Command {
 
 class Executor {
 public:
-    void initialize(Pose initial_pose) {
-        pose_ = initial_pose;
+    void initialize(RobotConfig config) {
+        pose_ = Pose{config.x, config.y, config.heading};
     }
 
     Pose current_pose() const {
