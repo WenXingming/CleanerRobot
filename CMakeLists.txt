@@ -10,3 +10,7 @@ enable_testing()
 
 add_executable(smoke_test test/smoke_test.cpp)
 add_test(NAME smoke_test COMMAND smoke_test)
+
+add_executable(pose_test test/pose_test.cpp)
+target_include_directories(pose_test PRIVATE src)
+add_test(NAME pose_test COMMAND pose_test)
