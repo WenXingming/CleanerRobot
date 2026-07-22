@@ -4,6 +4,11 @@
 
 namespace {
 
+class StubAlert : public Alert {
+public:
+    void alert(int, int, int) override {}
+};
+
 void expect_pose(const Pose& pose, int x, int y, Heading heading) {
     EXPECT_EQ(pose.x(), x);
     EXPECT_EQ(pose.y(), y);
@@ -12,7 +17,8 @@ void expect_pose(const Pose& pose, int x, int y, Heading heading) {
 
 void expect_right_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, initial_heading});
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -20,7 +26,8 @@ void expect_right_turn(Heading initial_heading, Heading expected_heading) {
 
 void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, initial_heading});
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -28,7 +35,8 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
 
 void expect_turn_around(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, initial_heading});
     executor.execute(Command::TurnAround);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -36,7 +44,8 @@ void expect_turn_around(Heading initial_heading, Heading expected_heading) {
 
 void expect_forward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, heading});
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -44,7 +53,8 @@ void expect_forward(Heading heading, int expected_x, int expected_y) {
 
 void expect_backward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, heading});
     executor.execute(Command::Backward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -54,7 +64,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
 
 // 测试 Executor 是否使用自定义 RobotConfig 初始化当前位姿。
 TEST(ExecutorTest, InitializesFromRobotConfig) {
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{2, 3, Heading::South});
 
     expect_pose(executor.current_pose(), 2, 3, Heading::South);
@@ -62,7 +73,8 @@ TEST(ExecutorTest, InitializesFromRobotConfig) {
 
 // 测试 Executor 是否使用 RobotConfig 的默认原点和北向配置。
 TEST(ExecutorTest, InitializesFromDefaultRobotConfig) {
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{});
 
     expect_pose(executor.current_pose(), 0, 0, Heading::North);
@@ -110,7 +122,8 @@ TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
 
 // 测试转向、前进和后退组合执行后是否得到正确的最新状态。
 TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{0, 0, Heading::North});
 
     executor.execute(Command::Forward);
@@ -130,12 +143,13 @@ TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
 
 // 测试统一命令入口是否正确分发左右转命令。
 TEST(ExecutorTest, DispatchesTurnCommands) {
-    Executor right_executor;
+    StubAlert alert;
+    Executor right_executor{alert};
     right_executor.initialize(RobotConfig{2, 3, Heading::North});
     right_executor.execute(Command::TurnRight);
     expect_pose(right_executor.current_pose(), 2, 3, Heading::East);
 
-    Executor left_executor;
+    Executor left_executor{alert};
     left_executor.initialize(RobotConfig{2, 3, Heading::North});
     left_executor.execute(Command::TurnLeft);
     expect_pose(left_executor.current_pose(), 2, 3, Heading::West);
@@ -143,7 +157,8 @@ TEST(ExecutorTest, DispatchesTurnCommands) {
 
 // 测试连续执行多个转向命令后是否保留最新位姿状态。
 TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
-    Executor executor;
+    StubAlert alert;
+    Executor executor{alert};
     executor.initialize(RobotConfig{4, -1, Heading::North});
 
     executor.execute(Command::TurnRight);

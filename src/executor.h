@@ -1,5 +1,6 @@
 #pragma once
 
+#include "alert.h"
 #include "config.h"
 
 enum class Command {
@@ -12,6 +13,8 @@ enum class Command {
 
 class Executor {
 public:
+    explicit Executor(Alert& alert);
+
     void initialize(RobotConfig config);
     Pose current_pose() const;
     void execute(Command command);
@@ -24,5 +27,6 @@ private:
     void move_backward();
 
 private:
+    Alert& alert_;
     Pose pose_;
 };

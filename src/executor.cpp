@@ -1,5 +1,7 @@
 #include "executor.h"
 
+Executor::Executor(Alert& alert) : alert_(alert) {}
+
 void Executor::initialize(RobotConfig config) {
     pose_ = Pose{config.x, config.y, config.heading};
 }
