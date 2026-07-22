@@ -9,7 +9,7 @@ constexpr int kDangerCoordinateAlertType = 3;
 Executor::Executor(Alert& alert) : alert_(alert) {}
 
 void Executor::initialize(RobotConfig config) {
-    pose_ = Pose{config.x, config.y, config.heading};
+    pose_ = config.initial_pose;
     danger_point_ = config.danger_point;
 }
 
@@ -40,108 +40,109 @@ void Executor::execute(Command command) {
 }
 
 void Executor::turn_right() {
-    const int x = pose_.x();
-    const int y = pose_.y();
+    const int x = pose_.position.x;
+    const int y = pose_.position.y;
 
-    switch (pose_.heading()) {
+    switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{x, y, Heading::East};
+        pose_ = Pose{Coordinate{x, y}, Heading::East};
         return;
     case Heading::East:
-        pose_ = Pose{x, y, Heading::South};
+        pose_ = Pose{Coordinate{x, y}, Heading::South};
         return;
     case Heading::South:
-        pose_ = Pose{x, y, Heading::West};
+        pose_ = Pose{Coordinate{x, y}, Heading::West};
         return;
     case Heading::West:
-        pose_ = Pose{x, y, Heading::North};
+        pose_ = Pose{Coordinate{x, y}, Heading::North};
         return;
     }
 }
 
 void Executor::turn_left() {
-    const int x = pose_.x();
-    const int y = pose_.y();
+    const int x = pose_.position.x;
+    const int y = pose_.position.y;
 
-    switch (pose_.heading()) {
+    switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{x, y, Heading::West};
+        pose_ = Pose{Coordinate{x, y}, Heading::West};
         return;
     case Heading::West:
-        pose_ = Pose{x, y, Heading::South};
+        pose_ = Pose{Coordinate{x, y}, Heading::South};
         return;
     case Heading::South:
-        pose_ = Pose{x, y, Heading::East};
+        pose_ = Pose{Coordinate{x, y}, Heading::East};
         return;
     case Heading::East:
-        pose_ = Pose{x, y, Heading::North};
+        pose_ = Pose{Coordinate{x, y}, Heading::North};
         return;
     }
 }
 
 void Executor::turn_around() {
-    const int x = pose_.x();
-    const int y = pose_.y();
+    const int x = pose_.position.x;
+    const int y = pose_.position.y;
 
-    switch (pose_.heading()) {
+    switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{x, y, Heading::South};
+        pose_ = Pose{Coordinate{x, y}, Heading::South};
         return;
     case Heading::South:
-        pose_ = Pose{x, y, Heading::North};
+        pose_ = Pose{Coordinate{x, y}, Heading::North};
         return;
     case Heading::East:
-        pose_ = Pose{x, y, Heading::West};
+        pose_ = Pose{Coordinate{x, y}, Heading::West};
         return;
     case Heading::West:
-        pose_ = Pose{x, y, Heading::East};
+        pose_ = Pose{Coordinate{x, y}, Heading::East};
         return;
     }
 }
 
 void Executor::move_forward() {
-    const int x = pose_.x();
-    const int y = pose_.y();
+    const int x = pose_.position.x;
+    const int y = pose_.position.y;
 
-    switch (pose_.heading()) {
+    switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{x, y + 1, Heading::North};
+        pose_ = Pose{Coordinate{x, y + 1}, Heading::North};
         return;
     case Heading::East:
-        pose_ = Pose{x + 1, y, Heading::East};
+        pose_ = Pose{Coordinate{x + 1, y}, Heading::East};
         return;
     case Heading::South:
-        pose_ = Pose{x, y - 1, Heading::South};
+        pose_ = Pose{Coordinate{x, y - 1}, Heading::South};
         return;
     case Heading::West:
-        pose_ = Pose{x - 1, y, Heading::West};
+        pose_ = Pose{Coordinate{x - 1, y}, Heading::West};
         return;
     }
 }
 
 void Executor::move_backward() {
-    const int x = pose_.x();
-    const int y = pose_.y();
+    const int x = pose_.position.x;
+    const int y = pose_.position.y;
 
-    switch (pose_.heading()) {
+    switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{x, y - 1, Heading::North};
+        pose_ = Pose{Coordinate{x, y - 1}, Heading::North};
         return;
     case Heading::East:
-        pose_ = Pose{x - 1, y, Heading::East};
+        pose_ = Pose{Coordinate{x - 1, y}, Heading::East};
         return;
     case Heading::South:
-        pose_ = Pose{x, y + 1, Heading::South};
+        pose_ = Pose{Coordinate{x, y + 1}, Heading::South};
         return;
     case Heading::West:
-        pose_ = Pose{x + 1, y, Heading::West};
+        pose_ = Pose{Coordinate{x + 1, y}, Heading::West};
         return;
     }
 }
 
 void Executor::alert_if_at_danger_point() {
-    if (danger_point_ && pose_.x() == danger_point_->x &&
-        pose_.y() == danger_point_->y) {
-        alert_.alert(kDangerCoordinateAlertType, pose_.x(), pose_.y());
+    if (danger_point_ && pose_.position == *danger_point_) {
+        alert_.alert(kDangerCoordinateAlertType,
+                     pose_.position.x,
+                     pose_.position.y);
     }
 }

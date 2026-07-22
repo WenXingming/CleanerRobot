@@ -2,6 +2,7 @@
 
 #include "alert.h"
 #include "config.h"
+#include "pose.h"
 
 enum class Command {
     TurnLeft,

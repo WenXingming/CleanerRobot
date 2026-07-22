@@ -1,5 +1,14 @@
 #pragma once
 
+struct Coordinate {
+    int x{0};
+    int y{0};
+
+    constexpr bool operator==(const Coordinate& other) const noexcept {
+        return x == other.x && y == other.y;
+    }
+};
+
 enum class Heading {
     North,
     East,
@@ -7,28 +16,7 @@ enum class Heading {
     West,
 };
 
-class Pose {
-public:
-    Pose() = default;
-
-    Pose(int x, int y, Heading heading)
-        : x_{x}, y_{y}, heading_{heading} {
-    }
-
-    int x() const {
-        return x_;
-    }
-
-    int y() const {
-        return y_;
-    }
-
-    Heading heading() const {
-        return heading_;
-    }
-
-private:
-    int x_{0};
-    int y_{0};
-    Heading heading_{Heading::North};
+struct Pose {
+    Coordinate position;
+    Heading heading{Heading::North};
 };

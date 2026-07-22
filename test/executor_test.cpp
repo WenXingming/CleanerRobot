@@ -25,16 +25,16 @@ public:
 };
 
 void expect_pose(const Pose& pose, int x, int y, Heading heading) {
-    EXPECT_EQ(pose.x(), x);
-    EXPECT_EQ(pose.y(), y);
-    EXPECT_EQ(pose.heading(), heading);
+    EXPECT_EQ(pose.position.x, x);
+    EXPECT_EQ(pose.position.y, y);
+    EXPECT_EQ(pose.heading, heading);
 }
 
 void expect_right_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, initial_heading});
+    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -43,7 +43,7 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, initial_heading});
+    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -52,7 +52,7 @@ void expect_turn_around(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, initial_heading});
+    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
     executor.execute(Command::TurnAround);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -61,7 +61,7 @@ void expect_forward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, heading});
+    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
 }
@@ -70,7 +70,7 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, heading});
+    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
     executor.execute(Command::Backward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
 }
@@ -81,7 +81,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
 TEST(ExecutorTest, InitializesFromRobotConfig) {
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{2, 3, Heading::South});
+    executor.initialize(
+        RobotConfig{Pose{Coordinate{2, 3}, Heading::South}});
 
     expect_pose(executor.current_pose(), 2, 3, Heading::South);
 }
@@ -139,7 +140,8 @@ TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
 TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{0, 0, Heading::North});
+    executor.initialize(
+        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}});
 
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), 0, 1, Heading::North);
@@ -160,12 +162,14 @@ TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
 TEST(ExecutorTest, DispatchesTurnCommands) {
     StubAlert alert;
     Executor right_executor{alert};
-    right_executor.initialize(RobotConfig{2, 3, Heading::North});
+    right_executor.initialize(
+        RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
     right_executor.execute(Command::TurnRight);
     expect_pose(right_executor.current_pose(), 2, 3, Heading::East);
 
     Executor left_executor{alert};
-    left_executor.initialize(RobotConfig{2, 3, Heading::North});
+    left_executor.initialize(
+        RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
     left_executor.execute(Command::TurnLeft);
     expect_pose(left_executor.current_pose(), 2, 3, Heading::West);
 }
@@ -174,7 +178,8 @@ TEST(ExecutorTest, DispatchesTurnCommands) {
 TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
     StubAlert alert;
     Executor executor{alert};
-    executor.initialize(RobotConfig{4, -1, Heading::North});
+    executor.initialize(
+        RobotConfig{Pose{Coordinate{4, -1}, Heading::North}});
 
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 4, -1, Heading::East);
@@ -191,7 +196,7 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
     executor.initialize(
-        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
 
     executor.execute(Command::Forward);
 
@@ -206,7 +211,7 @@ TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
     executor.initialize(
-        RobotConfig{0, 0, Heading::North, Coordinate{0, -1}});
+        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, -1}});
 
     executor.execute(Command::Backward);
 
@@ -221,7 +226,7 @@ TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
     executor.initialize(
-        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
 
     executor.execute(Command::Forward);
     executor.execute(Command::TurnRight);
@@ -238,7 +243,7 @@ TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
     executor.initialize(
-        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
 
     executor.execute(Command::Forward);
     EXPECT_EQ(alert.call_count, 1);
