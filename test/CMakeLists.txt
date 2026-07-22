@@ -1,4 +1,5 @@
 add_executable(robot_tests
+    config_test.cpp
     pose_test.cpp
     executor_test.cpp
 )
