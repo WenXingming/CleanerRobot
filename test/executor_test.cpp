@@ -26,6 +26,30 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
 
+void expect_turn_around(Heading initial_heading, Heading expected_heading) {
+    SCOPED_TRACE(static_cast<int>(initial_heading));
+    Executor executor;
+    executor.initialize(RobotConfig{2, 3, initial_heading});
+    executor.execute(Command::TurnAround);
+    expect_pose(executor.current_pose(), 2, 3, expected_heading);
+}
+
+void expect_forward(Heading heading, int expected_x, int expected_y) {
+    SCOPED_TRACE(static_cast<int>(heading));
+    Executor executor;
+    executor.initialize(RobotConfig{2, 3, heading});
+    executor.execute(Command::Forward);
+    expect_pose(executor.current_pose(), expected_x, expected_y, heading);
+}
+
+void expect_backward(Heading heading, int expected_x, int expected_y) {
+    SCOPED_TRACE(static_cast<int>(heading));
+    Executor executor;
+    executor.initialize(RobotConfig{2, 3, heading});
+    executor.execute(Command::Backward);
+    expect_pose(executor.current_pose(), expected_x, expected_y, heading);
+}
+
 }  // namespace
 
 // 测试 Executor 是否使用自定义 RobotConfig 初始化当前位姿。
@@ -58,6 +82,50 @@ TEST(ExecutorTest, TurnsLeftFromEveryHeading) {
     expect_left_turn(Heading::West, Heading::South);
     expect_left_turn(Heading::South, Heading::East);
     expect_left_turn(Heading::East, Heading::North);
+}
+
+// 测试 180 度转向是否反转朝向并保持坐标不变。
+TEST(ExecutorTest, TurnsAroundFromEveryHeading) {
+    expect_turn_around(Heading::North, Heading::South);
+    expect_turn_around(Heading::South, Heading::North);
+    expect_turn_around(Heading::East, Heading::West);
+    expect_turn_around(Heading::West, Heading::East);
+}
+
+// 测试前进命令是否沿当前朝向移动一步且保持朝向不变。
+TEST(ExecutorTest, MovesForwardFromEveryHeading) {
+    expect_forward(Heading::North, 2, 4);
+    expect_forward(Heading::East, 3, 3);
+    expect_forward(Heading::South, 2, 2);
+    expect_forward(Heading::West, 1, 3);
+}
+
+// 测试后退命令是否沿当前朝向的反方向移动一步且保持朝向不变。
+TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
+    expect_backward(Heading::North, 2, 2);
+    expect_backward(Heading::East, 1, 3);
+    expect_backward(Heading::South, 2, 4);
+    expect_backward(Heading::West, 3, 3);
+}
+
+// 测试转向、前进和后退组合执行后是否得到正确的最新状态。
+TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
+    Executor executor;
+    executor.initialize(RobotConfig{0, 0, Heading::North});
+
+    executor.execute(Command::Forward);
+    expect_pose(executor.current_pose(), 0, 1, Heading::North);
+
+    executor.execute(Command::TurnRight);
+    executor.execute(Command::Forward);
+    expect_pose(executor.current_pose(), 1, 1, Heading::East);
+
+    executor.execute(Command::Backward);
+    expect_pose(executor.current_pose(), 0, 1, Heading::East);
+
+    executor.execute(Command::TurnAround);
+    executor.execute(Command::Forward);
+    expect_pose(executor.current_pose(), -1, 1, Heading::West);
 }
 
 // 测试统一命令入口是否正确分发左右转命令。

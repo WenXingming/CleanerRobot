@@ -5,6 +5,9 @@
 enum class Command {
     TurnLeft,
     TurnRight,
+    TurnAround,
+    Forward,
+    Backward,
 };
 
 class Executor {
@@ -16,6 +19,9 @@ public:
 private:
     void turn_right();
     void turn_left();
+    void turn_around();
+    void move_forward();
+    void move_backward();
 
 private:
     Pose pose_;
