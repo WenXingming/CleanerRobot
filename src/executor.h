@@ -2,6 +2,11 @@
 
 #include "pose.h"
 
+enum class Command {
+    TurnLeft,
+    TurnRight,
+};
+
 class Executor {
 public:
     void initialize(Pose initial_pose) {
@@ -10,6 +15,17 @@ public:
 
     Pose current_pose() const {
         return pose_;
+    }
+
+    void execute(Command command) {
+        switch (command) {
+        case Command::TurnLeft:
+            turn_left();
+            return;
+        case Command::TurnRight:
+            turn_right();
+            return;
+        }
     }
 
     void turn_right() {
