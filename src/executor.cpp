@@ -9,8 +9,8 @@ constexpr int kDangerCoordinateAlertType = 3;
 Executor::Executor(Alert& alert) : alert_(alert) {}
 
 void Executor::initialize(RobotConfig config) {
-    pose_ = config.initial_pose;
-    danger_point_ = config.danger_point;
+    pose_ = config.initial_pose();
+    danger_point_ = config.danger_point();
 }
 
 Pose Executor::current_pose() const {

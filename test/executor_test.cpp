@@ -195,8 +195,9 @@ TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
 TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
-    executor.initialize(
-        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_danger_point(Coordinate{0, 1});
+    executor.initialize(config);
 
     executor.execute(Command::Forward);
 
@@ -210,8 +211,9 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
 TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
-    executor.initialize(
-        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, -1}});
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_danger_point(Coordinate{0, -1});
+    executor.initialize(config);
 
     executor.execute(Command::Backward);
 
@@ -225,8 +227,9 @@ TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
 TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
-    executor.initialize(
-        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_danger_point(Coordinate{0, 1});
+    executor.initialize(config);
 
     executor.execute(Command::Forward);
     executor.execute(Command::TurnRight);
@@ -242,8 +245,9 @@ TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
 TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
     RecordingAlert alert;
     Executor executor{alert};
-    executor.initialize(
-        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}, Coordinate{0, 1}});
+    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
+    config.set_danger_point(Coordinate{0, 1});
+    executor.initialize(config);
 
     executor.execute(Command::Forward);
     EXPECT_EQ(alert.call_count, 1);
