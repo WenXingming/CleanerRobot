@@ -9,6 +9,12 @@ enum class Heading {
 
 class Pose {
 public:
+    Pose() = default;
+
+    Pose(int x, int y, Heading heading)
+        : x_{x}, y_{y}, heading_{heading} {
+    }
+
     int x() const {
         return x_;
     }
