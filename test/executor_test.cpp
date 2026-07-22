@@ -9,6 +9,21 @@ public:
     void alert(int, int, int) override {}
 };
 
+class RecordingAlert : public Alert {
+public:
+    void alert(int type, int x, int y) override {
+        ++call_count;
+        last_type = type;
+        last_x = x;
+        last_y = y;
+    }
+
+    int call_count{0};
+    int last_type{0};
+    int last_x{0};
+    int last_y{0};
+};
+
 void expect_pose(const Pose& pose, int x, int y, Heading heading) {
     EXPECT_EQ(pose.x(), x);
     EXPECT_EQ(pose.y(), y);
@@ -169,4 +184,85 @@ TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
 
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 4, -1, Heading::East);
+}
+
+// 测试前进到危险坐标时是否上报一次类型为 3 的当前位置告警。
+TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
+    RecordingAlert alert;
+    Executor executor{alert};
+    executor.initialize(
+        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(alert.call_count, 1);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 1);
+}
+
+// 测试后退到危险坐标时是否上报一次类型为 3 的当前位置告警。
+TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
+    RecordingAlert alert;
+    Executor executor{alert};
+    executor.initialize(
+        RobotConfig{0, 0, Heading::North, Coordinate{0, -1}});
+
+    executor.execute(Command::Backward);
+
+    EXPECT_EQ(alert.call_count, 1);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, -1);
+}
+
+// 测试停留在同一危险坐标并重复执行转向命令时是否每次都重新告警。
+TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
+    RecordingAlert alert;
+    Executor executor{alert};
+    executor.initialize(
+        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::TurnRight);
+    executor.execute(Command::TurnLeft);
+
+    EXPECT_EQ(alert.call_count, 3);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 1);
+}
+
+// 测试离开危险坐标时不告警，并在重新进入时再次告警。
+TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
+    RecordingAlert alert;
+    Executor executor{alert};
+    executor.initialize(
+        RobotConfig{0, 0, Heading::North, Coordinate{0, 1}});
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(alert.call_count, 1);
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(alert.call_count, 1);
+
+    executor.execute(Command::Backward);
+    EXPECT_EQ(alert.call_count, 2);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 1);
+}
+
+// 测试未配置危险坐标时执行多种命令是否始终不触发告警。
+TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
+    RecordingAlert alert;
+    Executor executor{alert};
+    executor.initialize(RobotConfig{});
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::TurnRight);
+    executor.execute(Command::Backward);
+    executor.execute(Command::TurnAround);
+
+    EXPECT_EQ(alert.call_count, 0);
 }

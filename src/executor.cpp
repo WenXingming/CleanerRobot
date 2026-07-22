@@ -1,9 +1,16 @@
 #include "executor.h"
 
+namespace {
+
+constexpr int kDangerCoordinateAlertType = 3;
+
+}  // namespace
+
 Executor::Executor(Alert& alert) : alert_(alert) {}
 
 void Executor::initialize(RobotConfig config) {
     pose_ = Pose{config.x, config.y, config.heading};
+    danger_point_ = config.danger_point;
 }
 
 Pose Executor::current_pose() const {
@@ -14,20 +21,22 @@ void Executor::execute(Command command) {
     switch (command) {
     case Command::TurnLeft:
         turn_left();
-        return;
+        break;
     case Command::TurnRight:
         turn_right();
-        return;
+        break;
     case Command::TurnAround:
         turn_around();
-        return;
+        break;
     case Command::Forward:
         move_forward();
-        return;
+        break;
     case Command::Backward:
         move_backward();
-        return;
+        break;
     }
+
+    alert_if_at_danger_point();
 }
 
 void Executor::turn_right() {
@@ -127,5 +136,12 @@ void Executor::move_backward() {
     case Heading::West:
         pose_ = Pose{x + 1, y, Heading::West};
         return;
+    }
+}
+
+void Executor::alert_if_at_danger_point() {
+    if (danger_point_ && pose_.x() == danger_point_->x &&
+        pose_.y() == danger_point_->y) {
+        alert_.alert(kDangerCoordinateAlertType, pose_.x(), pose_.y());
     }
 }
