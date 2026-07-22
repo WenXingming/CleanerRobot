@@ -14,3 +14,7 @@ add_test(NAME smoke_test COMMAND smoke_test)
 add_executable(pose_test test/pose_test.cpp)
 target_include_directories(pose_test PRIVATE src)
 add_test(NAME pose_test COMMAND pose_test)
+
+add_executable(executor_test test/executor_test.cpp)
+target_include_directories(executor_test PRIVATE src)
+add_test(NAME executor_test COMMAND executor_test)
