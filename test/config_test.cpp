@@ -38,3 +38,37 @@ TEST(RobotConfigTest, RejectsDangerPointAtInitialPosition) {
     EXPECT_THROW(config.set_danger_point(Coordinate{2, 3}),
                  std::invalid_argument);
 }
+
+// 测试 RobotConfig 默认不配置清扫点。
+TEST(RobotConfigTest, HasNoCleanPointByDefault) {
+    const RobotConfig config;
+
+    EXPECT_FALSE(config.clean_point().has_value());
+}
+
+// 测试 RobotConfig 构造函数能够保存清扫点配置。
+TEST(RobotConfigTest, StoresConfiguredCleanPoint) {
+    const RobotConfig config{Pose{}, std::nullopt, Coordinate{4, -2}};
+
+    ASSERT_TRUE(config.clean_point().has_value());
+    EXPECT_EQ(config.clean_point()->x, 4);
+    EXPECT_EQ(config.clean_point()->y, -2);
+}
+
+// 测试 RobotConfig 的公开接口能够设置清扫点。
+TEST(RobotConfigTest, SetsConfiguredCleanPointThroughPublicInterface) {
+    RobotConfig config;
+    config.set_clean_point(Coordinate{4, -2});
+
+    ASSERT_TRUE(config.clean_point().has_value());
+    EXPECT_EQ(config.clean_point()->x, 4);
+    EXPECT_EQ(config.clean_point()->y, -2);
+}
+
+// 测试清扫点不能与机器人初始位置重合。
+TEST(RobotConfigTest, RejectsCleanPointAtInitialPosition) {
+    RobotConfig config{Pose{Coordinate{2, 3}, Heading::North}};
+
+    EXPECT_THROW(config.set_clean_point(Coordinate{2, 3}),
+                 std::invalid_argument);
+}
