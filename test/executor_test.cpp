@@ -422,3 +422,33 @@ TEST(ExecutorTest, RejectsCancellationOfMissingPoint) {
     EXPECT_FALSE(executor.cancel_danger_point(Coordinate{1, 2}));
     EXPECT_FALSE(executor.cancel_clean_point(Coordinate{1, 2}));
 }
+
+// 测试告警点和清扫点共享最多十六个配置槽位。
+TEST(ExecutorTest, SharesSixteenSlotsAcrossPointKinds) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    for (int x = 0; x < 8; ++x) {
+        EXPECT_TRUE(executor.configure_danger_point(Coordinate{x, 0}));
+    }
+    for (int x = 0; x < 8; ++x) {
+        EXPECT_TRUE(executor.configure_clean_point(Coordinate{x, 1}));
+    }
+
+    EXPECT_FALSE(executor.configure_clean_point(Coordinate{100, 100}));
+}
+
+// 测试取消已有配置后释放的槽位能够被新坐标复用。
+TEST(ExecutorTest, ReusesSlotAfterCancellation) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    for (int x = 0; x < 16; ++x) {
+        EXPECT_TRUE(executor.configure_danger_point(Coordinate{x, 0}));
+    }
+    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{0, 0}));
+
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{100, 100}));
+}

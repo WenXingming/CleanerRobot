@@ -69,6 +69,9 @@ bool Executor::configure_point(Coordinate point, PointKind kind) {
     if (duplicate != configured_points_.end()) {
         return false;
     }
+    if (configured_points_.size() >= kMaxConfiguredPoints) {
+        return false;
+    }
 
     configured_points_.push_back(ConfiguredPoint{point, kind});
     return true;
