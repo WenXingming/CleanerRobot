@@ -1,5 +1,6 @@
 add_executable(robot_tests
     robot_config_test.cpp
+    wifi_config_test.cpp
     pose_test.cpp
     executor_test.cpp
 )
