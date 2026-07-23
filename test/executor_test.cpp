@@ -35,12 +35,14 @@ public:
     void send_msg(const WifiMsg* message) override {
         ++msg_call_count;
         last_msg = *message;
+        binary_messages.push_back(last_msg);
     }
 
     int call_count{ 0 };
     int msg_call_count{ 0 };
     std::string last_json;
     std::vector<std::string> messages;
+    std::vector<WifiMsg> binary_messages;
     WifiMsg last_msg{};
 };
 
@@ -860,6 +862,33 @@ TEST(ExecutorTest, SendsCleanActivityBinaryMessageAtCleanPoint) {
     EXPECT_EQ(wifi.last_msg.x, 0);
     EXPECT_EQ(wifi.last_msg.y, 1);
     EXPECT_EQ(wifi.last_msg.action, 2);
+}
+
+// 测试二进制模式下多步执行是否按顺序上报 none、alert、none 消息。
+TEST(ExecutorTest, SendsBinaryMessageSequenceForMultipleSteps) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    WifiConfig wifi_config;
+    wifi_config.set_message_format(WifiMessageFormat::Binary);
+    executor.initialize(RobotConfig{}, wifi_config);
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
+
+    executor.execute(Command::Forward, 3);
+
+    EXPECT_EQ(wifi.call_count, 0);
+    ASSERT_EQ(wifi.msg_call_count, 3);
+    ASSERT_EQ(wifi.binary_messages.size(), 3);
+    EXPECT_EQ(wifi.binary_messages[0].x, 0);
+    EXPECT_EQ(wifi.binary_messages[0].y, 1);
+    EXPECT_EQ(wifi.binary_messages[0].action, 0);
+    EXPECT_EQ(wifi.binary_messages[1].x, 0);
+    EXPECT_EQ(wifi.binary_messages[1].y, 2);
+    EXPECT_EQ(wifi.binary_messages[1].action, 1);
+    EXPECT_EQ(wifi.binary_messages[2].x, 0);
+    EXPECT_EQ(wifi.binary_messages[2].y, 3);
+    EXPECT_EQ(wifi.binary_messages[2].action, 0);
 }
 
 // 测试到达告警点后通过 Wifi 发送 alert 行为的 JSON。
