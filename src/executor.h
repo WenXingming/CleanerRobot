@@ -27,11 +27,9 @@ private:
 public:
     Executor(Alert& alert, Clean& clean, Wifi& wifi);
 
-    void initialize(
-        RobotConfig config,
-        WifiConfig wifi_config = WifiConfig{});
+    void initialize(RobotConfig config, WifiConfig wifi_config = WifiConfig{});
     Pose current_pose() const;
-    void execute(Command command);
+    void execute(Command command, int repeat_count = 1);
 
     bool configure_danger_point(Coordinate point);
     bool cancel_danger_point(Coordinate point);
@@ -39,6 +37,7 @@ public:
     bool cancel_clean_point(Coordinate point);
 
 private:
+    void execute_once(Command command);
     void turn_right();
     void turn_left();
     void turn_around();

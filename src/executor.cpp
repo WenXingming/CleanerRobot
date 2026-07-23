@@ -29,7 +29,17 @@ Pose Executor::current_pose() const {
     return pose_;
 }
 
-void Executor::execute(Command command) {
+void Executor::execute(Command command, int repeat_count) {
+    if (repeat_count < 0) {
+        throw std::invalid_argument{ "repeat count must not be negative" };
+    }
+
+    for (int i = 0; i < repeat_count; ++i) {
+        execute_once(command);
+    }
+}
+
+void Executor::execute_once(Command command) {
     switch (command) {
     case Command::TurnLeft:
         turn_left();
