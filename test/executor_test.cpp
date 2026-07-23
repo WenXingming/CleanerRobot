@@ -20,6 +20,7 @@ public:
 class StubWifi : public Wifi {
 public:
     void send_json(const char*) override {}
+    void send_msg(const WifiMsg*) override {}
 };
 
 class RecordingWifi : public Wifi {
@@ -29,6 +30,8 @@ public:
         last_json = json;
         messages.push_back(last_json);
     }
+
+    void send_msg(const WifiMsg*) override {}
 
     int call_count{ 0 };
     std::string last_json;
