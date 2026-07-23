@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -165,6 +166,61 @@ TEST(ExecutorTest, TurnsRightFromEveryHeading) {
     expect_right_turn(Heading::West, Heading::North);
 }
 
+// 测试右转命令执行两次时是否重复转向并在每次执行后上报状态。
+TEST(ExecutorTest, RepeatsTurnCommandAndReportsEachExecution) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(
+        RobotConfig{ Pose{ Coordinate{ 2, 3 }, Heading::North } });
+
+    executor.execute(Command::TurnRight, 2);
+
+    expect_pose(executor.current_pose(), 2, 3, Heading::South);
+    ASSERT_EQ(wifi.call_count, 2);
+    ASSERT_EQ(wifi.messages.size(), 2);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 2, "y": 3, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 2, "y": 3, "action": "none" })");
+}
+
+// 测试命令执行零次时是否保持位姿不变且不发送任何 Wifi 消息。
+TEST(ExecutorTest, DoesNothingWhenRepeatCountIsZero) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(
+        RobotConfig{ Pose{ Coordinate{ 2, 3 }, Heading::North } });
+
+    executor.execute(Command::Forward, 0);
+
+    expect_pose(executor.current_pose(), 2, 3, Heading::North);
+    EXPECT_EQ(wifi.call_count, 0);
+    EXPECT_EQ(wifi.msg_call_count, 0);
+    EXPECT_TRUE(wifi.messages.empty());
+}
+
+// 测试命令执行次数为负数时是否拒绝执行并保持状态不变。
+TEST(ExecutorTest, RejectsNegativeRepeatCount) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(
+        RobotConfig{ Pose{ Coordinate{ 2, 3 }, Heading::North } });
+
+    EXPECT_THROW(executor.execute(Command::Forward, -1),
+                 std::invalid_argument);
+
+    expect_pose(executor.current_pose(), 2, 3, Heading::North);
+    EXPECT_EQ(wifi.call_count, 0);
+    EXPECT_EQ(wifi.msg_call_count, 0);
+    EXPECT_TRUE(wifi.messages.empty());
+}
+
 // 测试左转是否覆盖四种朝向并保持坐标不变。
 TEST(ExecutorTest, TurnsLeftFromEveryHeading) {
     expect_left_turn(Heading::North, Heading::West);
@@ -189,12 +245,54 @@ TEST(ExecutorTest, MovesForwardFromEveryHeading) {
     expect_forward(Heading::West, 1, 3);
 }
 
+// 测试前进命令执行三次时是否逐格移动并在每一步上报最新状态。
+TEST(ExecutorTest, MovesForwardMultipleStepsAndReportsEachStep) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+
+    executor.execute(Command::Forward, 3);
+
+    expect_pose(executor.current_pose(), 0, 3, Heading::North);
+    ASSERT_EQ(wifi.call_count, 3);
+    ASSERT_EQ(wifi.messages.size(), 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": 2, "action": "none" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": 3, "action": "none" })");
+}
+
 // 测试后退命令是否沿当前朝向的反方向移动一步且保持朝向不变。
 TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
     expect_backward(Heading::North, 2, 2);
     expect_backward(Heading::East, 1, 3);
     expect_backward(Heading::South, 2, 4);
     expect_backward(Heading::West, 3, 3);
+}
+
+// 测试后退命令执行三次时是否逐格移动并在每一步上报最新状态。
+TEST(ExecutorTest, MovesBackwardMultipleStepsAndReportsEachStep) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+
+    executor.execute(Command::Backward, 3);
+
+    expect_pose(executor.current_pose(), 0, -3, Heading::North);
+    ASSERT_EQ(wifi.call_count, 3);
+    ASSERT_EQ(wifi.messages.size(), 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": -1, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": -2, "action": "none" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": -3, "action": "none" })");
 }
 
 // 测试转向、前进和后退组合执行后是否得到正确的最新状态。
@@ -274,6 +372,32 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     EXPECT_EQ(alert.last_type, 3);
     EXPECT_EQ(alert.last_x, 0);
     EXPECT_EQ(alert.last_y, 1);
+}
+
+// 测试多步前进经过中途危险点时是否逐格检查并上报告警活动序列。
+TEST(ExecutorTest, AlertsAtIntermediateDangerPointDuringMultipleSteps) {
+    RecordingAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
+
+    executor.execute(Command::Forward, 3);
+
+    expect_pose(executor.current_pose(), 0, 3, Heading::North);
+    ASSERT_EQ(alert.call_count, 1);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 2);
+    ASSERT_EQ(wifi.call_count, 3);
+    ASSERT_EQ(wifi.messages.size(), 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": 2, "action": "alert" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": 3, "action": "none" })");
 }
 
 // 测试后退到危险坐标时是否上报一次类型为 3 的当前位置告警。
@@ -368,6 +492,31 @@ TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
     EXPECT_EQ(clean.call_count, 1);
     EXPECT_EQ(clean.last_x, 0);
     EXPECT_EQ(clean.last_y, 1);
+}
+
+// 测试多步前进经过中途清扫点时是否只清扫一次并上报清扫活动序列。
+TEST(ExecutorTest, CleansAtIntermediateCleanPointDuringMultipleSteps) {
+    StubAlert alert;
+    RecordingClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 2 }));
+
+    executor.execute(Command::Forward, 3);
+
+    expect_pose(executor.current_pose(), 0, 3, Heading::North);
+    ASSERT_EQ(clean.call_count, 1);
+    EXPECT_EQ(clean.last_x, 0);
+    EXPECT_EQ(clean.last_y, 2);
+    ASSERT_EQ(wifi.call_count, 3);
+    ASSERT_EQ(wifi.messages.size(), 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": 2, "action": "clean" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": 3, "action": "none" })");
 }
 
 // 测试未配置清扫点时 Executor 不会调用 Clean 接口。
