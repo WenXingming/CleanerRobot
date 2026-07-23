@@ -452,3 +452,40 @@ TEST(ExecutorTest, ReusesSlotAfterCancellation) {
 
     EXPECT_TRUE(executor.configure_clean_point(Coordinate{100, 100}));
 }
+
+// 测试机器人依次经过多个已配置告警点时会分别触发告警。
+TEST(ExecutorTest, AlertsAtMultipleConfiguredDangerPoints) {
+    RecordingAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 2}));
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(alert.call_count, 2);
+    EXPECT_EQ(alert.last_type, 3);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 2);
+}
+
+// 测试取消一个告警点后该点不再告警，其他告警点仍然有效。
+TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
+    RecordingAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 2}));
+    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{0, 1}));
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(alert.call_count, 0);
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(alert.call_count, 1);
+    EXPECT_EQ(alert.last_x, 0);
+    EXPECT_EQ(alert.last_y, 2);
+}

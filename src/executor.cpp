@@ -12,7 +12,10 @@ Executor::Executor(Alert& alert, Clean& clean) : alert_(alert), clean_(clean) {}
 
 void Executor::initialize(RobotConfig config) {
     pose_ = config.initial_pose();
-    danger_point_ = config.danger_point();
+    configured_points_.clear();
+    if (config.danger_point()) {
+        configure_danger_point(*config.danger_point());
+    }
     clean_point_ = config.clean_point();
     clean_point_completed_ = false;
 }
@@ -193,7 +196,13 @@ void Executor::move_backward() {
 }
 
 void Executor::alert_if_at_danger_point() {
-    if (danger_point_ && pose_.position == *danger_point_) {
+    const bool at_danger_point = std::any_of(
+        configured_points_.begin(), configured_points_.end(),
+        [this](const ConfiguredPoint& configured_point) {
+            return configured_point.kind == PointKind::Danger &&
+                   configured_point.coordinate == pose_.position;
+        });
+    if (at_danger_point) {
         alert_.alert(kDangerCoordinateAlertType,
             pose_.position.x,
             pose_.position.y);
