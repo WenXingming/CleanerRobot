@@ -77,7 +77,7 @@ bool Executor::configure_point(Coordinate point, PointKind kind) {
         return false;
     }
 
-    configured_points_.push_back(ConfiguredPoint{point, kind});
+    configured_points_.push_back(ConfiguredPoint{ point, kind });
     return true;
 }
 
@@ -86,7 +86,7 @@ bool Executor::cancel_point(Coordinate point, PointKind kind) {
         configured_points_.begin(), configured_points_.end(),
         [point, kind](const ConfiguredPoint& configured_point) {
             return configured_point.coordinate == point &&
-                   configured_point.kind == kind;
+                configured_point.kind == kind;
         });
     if (configured_point == configured_points_.end()) {
         return false;
@@ -201,7 +201,7 @@ void Executor::alert_if_at_danger_point() {
         configured_points_.begin(), configured_points_.end(),
         [this](const ConfiguredPoint& configured_point) {
             return configured_point.kind == PointKind::Danger &&
-                   configured_point.coordinate == pose_.position;
+                configured_point.coordinate == pose_.position;
         });
     if (at_danger_point) {
         alert_.alert(kDangerCoordinateAlertType,
@@ -215,7 +215,7 @@ void Executor::clean_if_at_clean_point() {
         configured_points_.begin(), configured_points_.end(),
         [this](const ConfiguredPoint& configured_point) {
             return configured_point.kind == PointKind::Clean &&
-                   configured_point.coordinate == pose_.position;
+                configured_point.coordinate == pose_.position;
         });
     if (clean_point == configured_points_.end()) {
         return;

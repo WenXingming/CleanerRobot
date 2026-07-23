@@ -23,10 +23,10 @@ public:
         last_y = y;
     }
 
-    int call_count{0};
-    int last_type{0};
-    int last_x{0};
-    int last_y{0};
+    int call_count{ 0 };
+    int last_type{ 0 };
+    int last_x{ 0 };
+    int last_y{ 0 };
 };
 
 class RecordingClean : public Clean {
@@ -37,9 +37,9 @@ public:
         last_y = y;
     }
 
-    int call_count{0};
-    int last_x{0};
-    int last_y{0};
+    int call_count{ 0 };
+    int last_x{ 0 };
+    int last_y{ 0 };
 };
 
 void expect_pose(const Pose& pose, int x, int y, Heading heading) {
@@ -52,8 +52,8 @@ void expect_right_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
+    Executor executor{ alert, clean };
+    executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -62,8 +62,8 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
+    Executor executor{ alert, clean };
+    executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -72,8 +72,8 @@ void expect_turn_around(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, initial_heading}});
+    Executor executor{ alert, clean };
+    executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnAround);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
 }
@@ -82,8 +82,8 @@ void expect_forward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
+    Executor executor{ alert, clean };
+    executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, heading} });
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
 }
@@ -92,8 +92,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    executor.initialize(RobotConfig{Pose{Coordinate{2, 3}, heading}});
+    Executor executor{ alert, clean };
+    executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, heading} });
     executor.execute(Command::Backward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
 }
@@ -104,9 +104,9 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
 TEST(ExecutorTest, InitializesFromRobotConfig) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(
-        RobotConfig{Pose{Coordinate{2, 3}, Heading::South}});
+        RobotConfig{ Pose{Coordinate{2, 3}, Heading::South} });
 
     expect_pose(executor.current_pose(), 2, 3, Heading::South);
 }
@@ -115,7 +115,7 @@ TEST(ExecutorTest, InitializesFromRobotConfig) {
 TEST(ExecutorTest, InitializesFromDefaultRobotConfig) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
 
     expect_pose(executor.current_pose(), 0, 0, Heading::North);
@@ -165,9 +165,9 @@ TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
 TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(
-        RobotConfig{Pose{Coordinate{0, 0}, Heading::North}});
+        RobotConfig{ Pose{Coordinate{0, 0}, Heading::North} });
 
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), 0, 1, Heading::North);
@@ -188,15 +188,15 @@ TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
 TEST(ExecutorTest, DispatchesTurnCommands) {
     StubAlert alert;
     StubClean clean;
-    Executor right_executor{alert, clean};
+    Executor right_executor{ alert, clean };
     right_executor.initialize(
-        RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
+        RobotConfig{ Pose{Coordinate{2, 3}, Heading::North} });
     right_executor.execute(Command::TurnRight);
     expect_pose(right_executor.current_pose(), 2, 3, Heading::East);
 
-    Executor left_executor{alert, clean};
+    Executor left_executor{ alert, clean };
     left_executor.initialize(
-        RobotConfig{Pose{Coordinate{2, 3}, Heading::North}});
+        RobotConfig{ Pose{Coordinate{2, 3}, Heading::North} });
     left_executor.execute(Command::TurnLeft);
     expect_pose(left_executor.current_pose(), 2, 3, Heading::West);
 }
@@ -205,9 +205,9 @@ TEST(ExecutorTest, DispatchesTurnCommands) {
 TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(
-        RobotConfig{Pose{Coordinate{4, -1}, Heading::North}});
+        RobotConfig{ Pose{Coordinate{4, -1}, Heading::North} });
 
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 4, -1, Heading::East);
@@ -223,9 +223,9 @@ TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
 TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_danger_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
 
     executor.execute(Command::Forward);
@@ -240,9 +240,9 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
 TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_danger_point(Coordinate{0, -1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_danger_point(Coordinate{ 0, -1 });
     executor.initialize(config);
 
     executor.execute(Command::Backward);
@@ -257,9 +257,9 @@ TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
 TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_danger_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
 
     executor.execute(Command::Forward);
@@ -276,9 +276,9 @@ TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
 TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_danger_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
 
     executor.execute(Command::Forward);
@@ -298,7 +298,7 @@ TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
 TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
 
     executor.execute(Command::Forward);
@@ -313,9 +313,9 @@ TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
 TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_clean_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_clean_point(Coordinate{ 0, 1 });
     executor.initialize(config);
 
     executor.execute(Command::Forward);
@@ -329,7 +329,7 @@ TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
 TEST(ExecutorTest, DoesNotCleanWithoutCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
 
     executor.execute(Command::Forward);
@@ -341,9 +341,9 @@ TEST(ExecutorTest, DoesNotCleanWithoutCleanPoint) {
 TEST(ExecutorTest, CleansCleanPointOnlyOnce) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_clean_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_clean_point(Coordinate{ 0, 1 });
     executor.initialize(config);
 
     executor.execute(Command::Forward);
@@ -359,9 +359,9 @@ TEST(ExecutorTest, CleansCleanPointOnlyOnce) {
 TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
-    RobotConfig config{Pose{Coordinate{0, 0}, Heading::North}};
-    config.set_clean_point(Coordinate{0, 1});
+    Executor executor{ alert, clean };
+    RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
+    config.set_clean_point(Coordinate{ 0, 1 });
 
     executor.initialize(config);
     executor.execute(Command::Forward);
@@ -375,92 +375,124 @@ TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
 TEST(ExecutorTest, ConfiguresMultipleDistinctPoints) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{3, 4}));
-    EXPECT_TRUE(executor.configure_clean_point(Coordinate{5, 6}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 3, 4 }));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 5, 6 }));
 }
 
 // 测试 Executor 拒绝重复配置相同的告警坐标。
 TEST(ExecutorTest, RejectsDuplicateDangerPoint) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
-    EXPECT_FALSE(executor.configure_danger_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_FALSE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+}
+
+// 测试 Executor 拒绝重复配置相同的清扫坐标。
+TEST(ExecutorTest, RejectsDuplicateCleanPoint) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{ alert, clean };
+
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
+    EXPECT_FALSE(executor.configure_clean_point(Coordinate{ 1, 2 }));
 }
 
 // 测试告警点和清扫点之间也不能配置重复坐标。
 TEST(ExecutorTest, RejectsDuplicateCoordinateAcrossPointKinds) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
-    EXPECT_FALSE(executor.configure_clean_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_FALSE(executor.configure_clean_point(Coordinate{ 1, 2 }));
 }
 
-// 测试取消已有配置后可以在相同坐标重新配置其他类型。
-TEST(ExecutorTest, ReconfiguresCoordinateAfterCancellation) {
+// 测试取消告警点后可以在相同坐标重新配置告警点。
+TEST(ExecutorTest, ReconfiguresDangerPointAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
-    EXPECT_TRUE(executor.cancel_danger_point(Coordinate{1, 2}));
-    EXPECT_TRUE(executor.configure_clean_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+}
+
+// 测试取消清扫点后可以在相同坐标重新配置清扫点。
+TEST(ExecutorTest, ReconfiguresCleanPointAfterCancellation) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{ alert, clean };
+
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.cancel_clean_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
+}
+
+// 测试取消一种类型的坐标后可以在相同坐标配置另一种类型。
+TEST(ExecutorTest, ReconfiguresCoordinateAcrossPointKindsAfterCancellation) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{ alert, clean };
+
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
 }
 
 // 测试取消不存在的坐标配置时返回失败。
 TEST(ExecutorTest, RejectsCancellationOfMissingPoint) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
-    EXPECT_FALSE(executor.cancel_danger_point(Coordinate{1, 2}));
-    EXPECT_FALSE(executor.cancel_clean_point(Coordinate{1, 2}));
+    EXPECT_FALSE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
+    EXPECT_FALSE(executor.cancel_clean_point(Coordinate{ 1, 2 }));
 }
 
 // 测试告警点和清扫点共享最多十六个配置槽位。
 TEST(ExecutorTest, SharesSixteenSlotsAcrossPointKinds) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
     for (int x = 0; x < 8; ++x) {
-        EXPECT_TRUE(executor.configure_danger_point(Coordinate{x, 0}));
+        EXPECT_TRUE(executor.configure_danger_point(Coordinate{ x, 0 }));
     }
     for (int x = 0; x < 8; ++x) {
-        EXPECT_TRUE(executor.configure_clean_point(Coordinate{x, 1}));
+        EXPECT_TRUE(executor.configure_clean_point(Coordinate{ x, 1 }));
     }
 
-    EXPECT_FALSE(executor.configure_clean_point(Coordinate{100, 100}));
+    EXPECT_FALSE(executor.configure_clean_point(Coordinate{ 100, 100 }));
 }
 
 // 测试取消已有配置后释放的槽位能够被新坐标复用。
 TEST(ExecutorTest, ReusesSlotAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
 
     for (int x = 0; x < 16; ++x) {
-        EXPECT_TRUE(executor.configure_danger_point(Coordinate{x, 0}));
+        EXPECT_TRUE(executor.configure_danger_point(Coordinate{ x, 0 }));
     }
-    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{0, 0}));
+    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{ 0, 0 }));
 
-    EXPECT_TRUE(executor.configure_clean_point(Coordinate{100, 100}));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 100, 100 }));
 }
 
 // 测试机器人依次经过多个已配置告警点时会分别触发告警。
 TEST(ExecutorTest, AlertsAtMultipleConfiguredDangerPoints) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
-    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 1}));
-    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 2}));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
 
     executor.execute(Command::Forward);
     executor.execute(Command::Forward);
@@ -475,11 +507,11 @@ TEST(ExecutorTest, AlertsAtMultipleConfiguredDangerPoints) {
 TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
-    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 1}));
-    ASSERT_TRUE(executor.configure_danger_point(Coordinate{0, 2}));
-    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
+    ASSERT_TRUE(executor.cancel_danger_point(Coordinate{ 0, 1 }));
 
     executor.execute(Command::Forward);
     EXPECT_EQ(alert.call_count, 0);
@@ -494,10 +526,10 @@ TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
 TEST(ExecutorTest, CleansAtMultipleConfiguredCleanPoints) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
-    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
-    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 2}));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 2 }));
 
     executor.execute(Command::Forward);
     executor.execute(Command::Forward);
@@ -511,11 +543,11 @@ TEST(ExecutorTest, CleansAtMultipleConfiguredCleanPoints) {
 TEST(ExecutorTest, StopsCleaningAtCancelledCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
-    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
-    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 2}));
-    ASSERT_TRUE(executor.cancel_clean_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 2 }));
+    ASSERT_TRUE(executor.cancel_clean_point(Coordinate{ 0, 1 }));
 
     executor.execute(Command::Forward);
     EXPECT_EQ(clean.call_count, 0);
@@ -530,16 +562,16 @@ TEST(ExecutorTest, StopsCleaningAtCancelledCleanPoint) {
 TEST(ExecutorTest, ReleasesSlotAfterSuccessfulCleaning) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{alert, clean};
+    Executor executor{ alert, clean };
     executor.initialize(RobotConfig{});
     for (int x = 1; x <= 15; ++x) {
-        ASSERT_TRUE(executor.configure_danger_point(Coordinate{x, 100}));
+        ASSERT_TRUE(executor.configure_danger_point(Coordinate{ x, 100 }));
     }
-    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
-    ASSERT_FALSE(executor.configure_danger_point(Coordinate{100, 100}));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+    ASSERT_FALSE(executor.configure_danger_point(Coordinate{ 100, 100 }));
 
     executor.execute(Command::Forward);
 
     EXPECT_EQ(clean.call_count, 1);
-    EXPECT_TRUE(executor.configure_danger_point(Coordinate{100, 100}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 100, 100 }));
 }
