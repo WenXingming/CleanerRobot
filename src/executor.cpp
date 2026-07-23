@@ -13,8 +13,9 @@ Executor::Executor(Alert& alert, Clean& clean, Wifi& wifi)
     : alert_(alert), clean_(clean), wifi_(wifi) {
 }
 
-void Executor::initialize(RobotConfig config) {
+void Executor::initialize(RobotConfig config, WifiConfig wifi_config) {
     pose_ = config.initial_pose();
+    wifi_message_format_ = wifi_config.message_format();
     configured_points_.clear();
     if (config.danger_point()) {
         configure_danger_point(*config.danger_point());
@@ -233,6 +234,17 @@ void Executor::trigger_clean(Coordinate point) {
 }
 
 void Executor::send_status(Activity activity) {
+    switch (wifi_message_format_) {
+    case WifiMessageFormat::Json:
+        send_json_status(activity);
+        break;
+    case WifiMessageFormat::Binary:
+        send_binary_status(activity);
+        break;
+    }
+}
+
+void Executor::send_json_status(Activity activity) {
     const char* action = "none";
     switch (activity) {
     case Activity::None:
@@ -251,4 +263,29 @@ void Executor::send_status(Activity activity) {
         ", \"y\": " + std::to_string(pose_.position.y) +
         ", \"action\": \"" + action + "\" }";
     wifi_.send_json(json.c_str());
+}
+
+void Executor::send_binary_status(Activity activity) {
+    const WifiMsg message{
+        pose_.position.x,
+        pose_.position.y,
+        wifi_action(activity),
+    };
+    wifi_.send_msg(&message);
+}
+
+int Executor::wifi_action(Activity activity) {
+    int action = 0;
+    switch (activity) {
+    case Activity::None:
+        action = 0;
+        break;
+    case Activity::Alert:
+        action = 1;
+        break;
+    case Activity::Clean:
+        action = 2;
+        break;
+    }
+    return action;
 }

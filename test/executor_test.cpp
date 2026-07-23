@@ -31,11 +31,16 @@ public:
         messages.push_back(last_json);
     }
 
-    void send_msg(const WifiMsg*) override {}
+    void send_msg(const WifiMsg* message) override {
+        ++msg_call_count;
+        last_msg = *message;
+    }
 
     int call_count{ 0 };
+    int msg_call_count{ 0 };
     std::string last_json;
     std::vector<std::string> messages;
+    WifiMsg last_msg{};
 };
 
 class RecordingAlert : public Alert {
@@ -647,6 +652,25 @@ TEST(ExecutorTest, SendsNoneActivityJsonAfterMovement) {
     EXPECT_EQ(wifi.call_count, 1);
     EXPECT_EQ(wifi.last_json,
         R"({ "x": 0, "y": 1, "action": "none" })");
+}
+
+// 测试二进制模式下普通移动只发送包含最新坐标和 none 行为的 WifiMsg。
+TEST(ExecutorTest, SendsNoneActivityBinaryMessageAfterMovement) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    WifiConfig wifi_config;
+    wifi_config.set_message_format(WifiMessageFormat::Binary);
+    executor.initialize(RobotConfig{}, wifi_config);
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 0);
+    ASSERT_EQ(wifi.msg_call_count, 1);
+    EXPECT_EQ(wifi.last_msg.x, 0);
+    EXPECT_EQ(wifi.last_msg.y, 1);
+    EXPECT_EQ(wifi.last_msg.action, 0);
 }
 
 // 测试到达告警点后通过 Wifi 发送 alert 行为的 JSON。

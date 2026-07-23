@@ -8,6 +8,7 @@
 #include "robot_config.h"
 #include "pose.h"
 #include "wifi.h"
+#include "wifi_config.h"
 
 // 公共类型放在类外。Controller 或未来的调用方都需要构造它
 enum class Command {
@@ -26,7 +27,9 @@ private:
 public:
     Executor(Alert& alert, Clean& clean, Wifi& wifi);
 
-    void initialize(RobotConfig config);
+    void initialize(
+        RobotConfig config,
+        WifiConfig wifi_config = WifiConfig{});
     Pose current_pose() const;
     void execute(Command command);
 
@@ -46,6 +49,9 @@ private:
     void trigger_alert(Coordinate point);
     void trigger_clean(Coordinate point);
     void send_status(Activity activity);
+    void send_json_status(Activity activity);
+    void send_binary_status(Activity activity);
+    static int wifi_action(Activity activity);
 
     bool configure_point(Coordinate point, PointKind kind);
     bool cancel_point(Coordinate point, PointKind kind);
@@ -73,5 +79,6 @@ private:
     Clean& clean_;
     Wifi& wifi_;
     Pose pose_;
+    WifiMessageFormat wifi_message_format_{ WifiMessageFormat::Json };
     std::vector<ConfiguredPoint> configured_points_;
 };
