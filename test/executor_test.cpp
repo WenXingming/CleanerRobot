@@ -370,3 +370,55 @@ TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
 
     EXPECT_EQ(clean.call_count, 2);
 }
+
+// 测试 Executor 能够配置多个不同的告警点和清扫点。
+TEST(ExecutorTest, ConfiguresMultipleDistinctPoints) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{3, 4}));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{5, 6}));
+}
+
+// 测试 Executor 拒绝重复配置相同的告警坐标。
+TEST(ExecutorTest, RejectsDuplicateDangerPoint) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
+    EXPECT_FALSE(executor.configure_danger_point(Coordinate{1, 2}));
+}
+
+// 测试告警点和清扫点之间也不能配置重复坐标。
+TEST(ExecutorTest, RejectsDuplicateCoordinateAcrossPointKinds) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
+    EXPECT_FALSE(executor.configure_clean_point(Coordinate{1, 2}));
+}
+
+// 测试取消已有配置后可以在相同坐标重新配置其他类型。
+TEST(ExecutorTest, ReconfiguresCoordinateAfterCancellation) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.cancel_danger_point(Coordinate{1, 2}));
+    EXPECT_TRUE(executor.configure_clean_point(Coordinate{1, 2}));
+}
+
+// 测试取消不存在的坐标配置时返回失败。
+TEST(ExecutorTest, RejectsCancellationOfMissingPoint) {
+    StubAlert alert;
+    StubClean clean;
+    Executor executor{alert, clean};
+
+    EXPECT_FALSE(executor.cancel_danger_point(Coordinate{1, 2}));
+    EXPECT_FALSE(executor.cancel_clean_point(Coordinate{1, 2}));
+}

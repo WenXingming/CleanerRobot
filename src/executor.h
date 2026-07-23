@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 #include "alert.h"
 #include "clean.h"
 #include "config.h"
@@ -21,7 +23,24 @@ public:
     Pose current_pose() const;
     void execute(Command command);
 
+    bool configure_danger_point(Coordinate point);
+    bool cancel_danger_point(Coordinate point);
+    bool configure_clean_point(Coordinate point);
+    bool cancel_clean_point(Coordinate point);
+
 private:
+    enum class PointKind {
+        Danger,
+        Clean,
+    };
+
+    struct ConfiguredPoint {
+        Coordinate coordinate;
+        PointKind kind;
+    };
+
+    bool configure_point(Coordinate point, PointKind kind);
+    bool cancel_point(Coordinate point, PointKind kind);
     void turn_right();
     void turn_left();
     void turn_around();
@@ -37,4 +56,5 @@ private:
     std::optional<Coordinate> danger_point_;
     std::optional<Coordinate> clean_point_;
     bool clean_point_completed_{false};
+    std::vector<ConfiguredPoint> configured_points_;
 };

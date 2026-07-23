@@ -1,5 +1,7 @@
 #include "executor.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr int kDangerCoordinateAlertType = 3;
@@ -42,22 +44,67 @@ void Executor::execute(Command command) {
     clean_if_at_clean_point();
 }
 
+bool Executor::configure_danger_point(Coordinate point) {
+    return configure_point(point, PointKind::Danger);
+}
+
+bool Executor::cancel_danger_point(Coordinate point) {
+    return cancel_point(point, PointKind::Danger);
+}
+
+bool Executor::configure_clean_point(Coordinate point) {
+    return configure_point(point, PointKind::Clean);
+}
+
+bool Executor::cancel_clean_point(Coordinate point) {
+    return cancel_point(point, PointKind::Clean);
+}
+
+bool Executor::configure_point(Coordinate point, PointKind kind) {
+    const auto duplicate = std::find_if(
+        configured_points_.begin(), configured_points_.end(),
+        [point](const ConfiguredPoint& configured_point) {
+            return configured_point.coordinate == point;
+        });
+    if (duplicate != configured_points_.end()) {
+        return false;
+    }
+
+    configured_points_.push_back(ConfiguredPoint{point, kind});
+    return true;
+}
+
+bool Executor::cancel_point(Coordinate point, PointKind kind) {
+    const auto configured_point = std::find_if(
+        configured_points_.begin(), configured_points_.end(),
+        [point, kind](const ConfiguredPoint& configured_point) {
+            return configured_point.coordinate == point &&
+                   configured_point.kind == kind;
+        });
+    if (configured_point == configured_points_.end()) {
+        return false;
+    }
+
+    configured_points_.erase(configured_point);
+    return true;
+}
+
 void Executor::turn_right() {
     const int x = pose_.position.x;
     const int y = pose_.position.y;
 
     switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{Coordinate{x, y}, Heading::East};
+        pose_ = Pose{ Coordinate{x, y}, Heading::East };
         return;
     case Heading::East:
-        pose_ = Pose{Coordinate{x, y}, Heading::South};
+        pose_ = Pose{ Coordinate{x, y}, Heading::South };
         return;
     case Heading::South:
-        pose_ = Pose{Coordinate{x, y}, Heading::West};
+        pose_ = Pose{ Coordinate{x, y}, Heading::West };
         return;
     case Heading::West:
-        pose_ = Pose{Coordinate{x, y}, Heading::North};
+        pose_ = Pose{ Coordinate{x, y}, Heading::North };
         return;
     }
 }
@@ -68,16 +115,16 @@ void Executor::turn_left() {
 
     switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{Coordinate{x, y}, Heading::West};
+        pose_ = Pose{ Coordinate{x, y}, Heading::West };
         return;
     case Heading::West:
-        pose_ = Pose{Coordinate{x, y}, Heading::South};
+        pose_ = Pose{ Coordinate{x, y}, Heading::South };
         return;
     case Heading::South:
-        pose_ = Pose{Coordinate{x, y}, Heading::East};
+        pose_ = Pose{ Coordinate{x, y}, Heading::East };
         return;
     case Heading::East:
-        pose_ = Pose{Coordinate{x, y}, Heading::North};
+        pose_ = Pose{ Coordinate{x, y}, Heading::North };
         return;
     }
 }
@@ -88,16 +135,16 @@ void Executor::turn_around() {
 
     switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{Coordinate{x, y}, Heading::South};
+        pose_ = Pose{ Coordinate{x, y}, Heading::South };
         return;
     case Heading::South:
-        pose_ = Pose{Coordinate{x, y}, Heading::North};
+        pose_ = Pose{ Coordinate{x, y}, Heading::North };
         return;
     case Heading::East:
-        pose_ = Pose{Coordinate{x, y}, Heading::West};
+        pose_ = Pose{ Coordinate{x, y}, Heading::West };
         return;
     case Heading::West:
-        pose_ = Pose{Coordinate{x, y}, Heading::East};
+        pose_ = Pose{ Coordinate{x, y}, Heading::East };
         return;
     }
 }
@@ -108,16 +155,16 @@ void Executor::move_forward() {
 
     switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{Coordinate{x, y + 1}, Heading::North};
+        pose_ = Pose{ Coordinate{x, y + 1}, Heading::North };
         return;
     case Heading::East:
-        pose_ = Pose{Coordinate{x + 1, y}, Heading::East};
+        pose_ = Pose{ Coordinate{x + 1, y}, Heading::East };
         return;
     case Heading::South:
-        pose_ = Pose{Coordinate{x, y - 1}, Heading::South};
+        pose_ = Pose{ Coordinate{x, y - 1}, Heading::South };
         return;
     case Heading::West:
-        pose_ = Pose{Coordinate{x - 1, y}, Heading::West};
+        pose_ = Pose{ Coordinate{x - 1, y}, Heading::West };
         return;
     }
 }
@@ -128,16 +175,16 @@ void Executor::move_backward() {
 
     switch (pose_.heading) {
     case Heading::North:
-        pose_ = Pose{Coordinate{x, y - 1}, Heading::North};
+        pose_ = Pose{ Coordinate{x, y - 1}, Heading::North };
         return;
     case Heading::East:
-        pose_ = Pose{Coordinate{x - 1, y}, Heading::East};
+        pose_ = Pose{ Coordinate{x - 1, y}, Heading::East };
         return;
     case Heading::South:
-        pose_ = Pose{Coordinate{x, y + 1}, Heading::South};
+        pose_ = Pose{ Coordinate{x, y + 1}, Heading::South };
         return;
     case Heading::West:
-        pose_ = Pose{Coordinate{x + 1, y}, Heading::West};
+        pose_ = Pose{ Coordinate{x + 1, y}, Heading::West };
         return;
     }
 }
@@ -145,14 +192,14 @@ void Executor::move_backward() {
 void Executor::alert_if_at_danger_point() {
     if (danger_point_ && pose_.position == *danger_point_) {
         alert_.alert(kDangerCoordinateAlertType,
-                     pose_.position.x,
-                     pose_.position.y);
+            pose_.position.x,
+            pose_.position.y);
     }
 }
 
 void Executor::clean_if_at_clean_point() {
-    if (clean_point_ && !clean_point_completed_ &&
-        pose_.position == *clean_point_) {
+    if (clean_point_ && pose_.position == *clean_point_
+        && !clean_point_completed_) {
         clean_.clean(pose_.position.x, pose_.position.y);
         clean_point_completed_ = true;
     }
