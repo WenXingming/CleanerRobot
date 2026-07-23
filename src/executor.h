@@ -59,7 +59,5 @@ private:
     Alert& alert_;
     Clean& clean_;
     Pose pose_;
-    std::optional<Coordinate> clean_point_;
-    bool clean_point_completed_{ false };
     std::vector<ConfiguredPoint> configured_points_;
 };

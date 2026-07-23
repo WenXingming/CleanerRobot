@@ -16,8 +16,9 @@ void Executor::initialize(RobotConfig config) {
     if (config.danger_point()) {
         configure_danger_point(*config.danger_point());
     }
-    clean_point_ = config.clean_point();
-    clean_point_completed_ = false;
+    if (config.clean_point()) {
+        configure_clean_point(*config.clean_point());
+    }
 }
 
 Pose Executor::current_pose() const {
@@ -210,9 +211,17 @@ void Executor::alert_if_at_danger_point() {
 }
 
 void Executor::clean_if_at_clean_point() {
-    if (clean_point_ && pose_.position == *clean_point_
-        && !clean_point_completed_) {
-        clean_.clean(pose_.position.x, pose_.position.y);
-        clean_point_completed_ = true;
+    const auto clean_point = std::find_if(
+        configured_points_.begin(), configured_points_.end(),
+        [this](const ConfiguredPoint& configured_point) {
+            return configured_point.kind == PointKind::Clean &&
+                   configured_point.coordinate == pose_.position;
+        });
+    if (clean_point == configured_points_.end()) {
+        return;
     }
+
+    const Coordinate point = clean_point->coordinate;
+    clean_.clean(point.x, point.y);
+    cancel_clean_point(point);
 }

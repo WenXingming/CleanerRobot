@@ -489,3 +489,57 @@ TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
     EXPECT_EQ(alert.last_x, 0);
     EXPECT_EQ(alert.last_y, 2);
 }
+
+// 测试机器人依次经过多个已配置清扫点时会分别触发清扫。
+TEST(ExecutorTest, CleansAtMultipleConfiguredCleanPoints) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 2}));
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 2);
+    EXPECT_EQ(clean.last_x, 0);
+    EXPECT_EQ(clean.last_y, 2);
+}
+
+// 测试取消一个清扫点后该点不再清扫，其他清扫点仍然有效。
+TEST(ExecutorTest, StopsCleaningAtCancelledCleanPoint) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 2}));
+    ASSERT_TRUE(executor.cancel_clean_point(Coordinate{0, 1}));
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(clean.call_count, 0);
+
+    executor.execute(Command::Forward);
+    EXPECT_EQ(clean.call_count, 1);
+    EXPECT_EQ(clean.last_x, 0);
+    EXPECT_EQ(clean.last_y, 2);
+}
+
+// 测试清扫成功后会自动释放对应的配置槽位。
+TEST(ExecutorTest, ReleasesSlotAfterSuccessfulCleaning) {
+    StubAlert alert;
+    RecordingClean clean;
+    Executor executor{alert, clean};
+    executor.initialize(RobotConfig{});
+    for (int x = 1; x <= 15; ++x) {
+        ASSERT_TRUE(executor.configure_danger_point(Coordinate{x, 100}));
+    }
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{0, 1}));
+    ASSERT_FALSE(executor.configure_danger_point(Coordinate{100, 100}));
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(clean.call_count, 1);
+    EXPECT_TRUE(executor.configure_danger_point(Coordinate{100, 100}));
+}
