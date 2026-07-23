@@ -8,7 +8,8 @@ constexpr int kDangerCoordinateAlertType = 3;
 
 }  // namespace
 
-Executor::Executor(Alert& alert, Clean& clean) : alert_(alert), clean_(clean) {}
+Executor::Executor(Alert& alert, Clean& clean, Wifi& wifi)
+    : alert_(alert), clean_(clean), wifi_(wifi) {}
 
 void Executor::initialize(RobotConfig config) {
     pose_ = config.initial_pose();
@@ -205,7 +206,7 @@ void Executor::alert_if_at_danger_point() {
         });
     if (at_danger_point) {
         alert_.alert(kDangerCoordinateAlertType,
-            pose_.position.x,
+            pose_.position.x, 
             pose_.position.y);
     }
 }

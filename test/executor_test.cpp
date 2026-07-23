@@ -14,6 +14,12 @@ public:
     void clean(int, int) override {}
 };
 
+class StubWifi : public Wifi {
+public:
+    void send_json(const char*) override {}
+};
+
+
 class RecordingAlert : public Alert {
 public:
     void alert(int type, int x, int y) override {
@@ -52,7 +58,8 @@ void expect_right_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnRight);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -62,7 +69,8 @@ void expect_left_turn(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnLeft);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -72,7 +80,8 @@ void expect_turn_around(Heading initial_heading, Heading expected_heading) {
     SCOPED_TRACE(static_cast<int>(initial_heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, initial_heading} });
     executor.execute(Command::TurnAround);
     expect_pose(executor.current_pose(), 2, 3, expected_heading);
@@ -82,7 +91,8 @@ void expect_forward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, heading} });
     executor.execute(Command::Forward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -92,7 +102,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
     SCOPED_TRACE(static_cast<int>(heading));
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{ Pose{Coordinate{2, 3}, heading} });
     executor.execute(Command::Backward);
     expect_pose(executor.current_pose(), expected_x, expected_y, heading);
@@ -104,7 +115,8 @@ void expect_backward(Heading heading, int expected_x, int expected_y) {
 TEST(ExecutorTest, InitializesFromRobotConfig) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(
         RobotConfig{ Pose{Coordinate{2, 3}, Heading::South} });
 
@@ -115,7 +127,8 @@ TEST(ExecutorTest, InitializesFromRobotConfig) {
 TEST(ExecutorTest, InitializesFromDefaultRobotConfig) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
 
     expect_pose(executor.current_pose(), 0, 0, Heading::North);
@@ -165,7 +178,8 @@ TEST(ExecutorTest, MovesBackwardFromEveryHeading) {
 TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(
         RobotConfig{ Pose{Coordinate{0, 0}, Heading::North} });
 
@@ -188,13 +202,14 @@ TEST(ExecutorTest, MaintainsStateAcrossMixedMovementCommands) {
 TEST(ExecutorTest, DispatchesTurnCommands) {
     StubAlert alert;
     StubClean clean;
-    Executor right_executor{ alert, clean };
+    StubWifi wifi;
+    Executor right_executor{ alert, clean, wifi };
     right_executor.initialize(
         RobotConfig{ Pose{Coordinate{2, 3}, Heading::North} });
     right_executor.execute(Command::TurnRight);
     expect_pose(right_executor.current_pose(), 2, 3, Heading::East);
 
-    Executor left_executor{ alert, clean };
+    Executor left_executor{ alert, clean, wifi };
     left_executor.initialize(
         RobotConfig{ Pose{Coordinate{2, 3}, Heading::North} });
     left_executor.execute(Command::TurnLeft);
@@ -205,7 +220,8 @@ TEST(ExecutorTest, DispatchesTurnCommands) {
 TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(
         RobotConfig{ Pose{Coordinate{4, -1}, Heading::North} });
 
@@ -223,7 +239,8 @@ TEST(ExecutorTest, MaintainsStateAcrossCommandSequence) {
 TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
@@ -240,7 +257,8 @@ TEST(ExecutorTest, AlertsWhenForwardReachesDangerPoint) {
 TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_danger_point(Coordinate{ 0, -1 });
     executor.initialize(config);
@@ -257,7 +275,8 @@ TEST(ExecutorTest, AlertsWhenBackwardReachesDangerPoint) {
 TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
@@ -276,7 +295,8 @@ TEST(ExecutorTest, RepeatsAlertForEachCommandAtSameDangerPoint) {
 TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_danger_point(Coordinate{ 0, 1 });
     executor.initialize(config);
@@ -298,7 +318,8 @@ TEST(ExecutorTest, AlertsAgainAfterLeavingAndReenteringDangerPoint) {
 TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
 
     executor.execute(Command::Forward);
@@ -313,7 +334,8 @@ TEST(ExecutorTest, DoesNotAlertWithoutDangerPoint) {
 TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_clean_point(Coordinate{ 0, 1 });
     executor.initialize(config);
@@ -329,7 +351,8 @@ TEST(ExecutorTest, CleansWhenReachingCleanPoint) {
 TEST(ExecutorTest, DoesNotCleanWithoutCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
 
     executor.execute(Command::Forward);
@@ -341,7 +364,8 @@ TEST(ExecutorTest, DoesNotCleanWithoutCleanPoint) {
 TEST(ExecutorTest, CleansCleanPointOnlyOnce) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_clean_point(Coordinate{ 0, 1 });
     executor.initialize(config);
@@ -359,7 +383,8 @@ TEST(ExecutorTest, CleansCleanPointOnlyOnce) {
 TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     RobotConfig config{ Pose{Coordinate{0, 0}, Heading::North} };
     config.set_clean_point(Coordinate{ 0, 1 });
 
@@ -375,7 +400,8 @@ TEST(ExecutorTest, ResetsCleanStateWhenReinitialized) {
 TEST(ExecutorTest, ConfiguresMultipleDistinctPoints) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 3, 4 }));
@@ -386,7 +412,8 @@ TEST(ExecutorTest, ConfiguresMultipleDistinctPoints) {
 TEST(ExecutorTest, RejectsDuplicateDangerPoint) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
     EXPECT_FALSE(executor.configure_danger_point(Coordinate{ 1, 2 }));
@@ -396,7 +423,8 @@ TEST(ExecutorTest, RejectsDuplicateDangerPoint) {
 TEST(ExecutorTest, RejectsDuplicateCleanPoint) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
     EXPECT_FALSE(executor.configure_clean_point(Coordinate{ 1, 2 }));
@@ -406,7 +434,8 @@ TEST(ExecutorTest, RejectsDuplicateCleanPoint) {
 TEST(ExecutorTest, RejectsDuplicateCoordinateAcrossPointKinds) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
     EXPECT_FALSE(executor.configure_clean_point(Coordinate{ 1, 2 }));
@@ -416,7 +445,8 @@ TEST(ExecutorTest, RejectsDuplicateCoordinateAcrossPointKinds) {
 TEST(ExecutorTest, ReconfiguresDangerPointAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
     EXPECT_TRUE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
@@ -427,7 +457,8 @@ TEST(ExecutorTest, ReconfiguresDangerPointAfterCancellation) {
 TEST(ExecutorTest, ReconfiguresCleanPointAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_clean_point(Coordinate{ 1, 2 }));
     EXPECT_TRUE(executor.cancel_clean_point(Coordinate{ 1, 2 }));
@@ -438,7 +469,8 @@ TEST(ExecutorTest, ReconfiguresCleanPointAfterCancellation) {
 TEST(ExecutorTest, ReconfiguresCoordinateAcrossPointKindsAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 1, 2 }));
     EXPECT_TRUE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
@@ -449,7 +481,8 @@ TEST(ExecutorTest, ReconfiguresCoordinateAcrossPointKindsAfterCancellation) {
 TEST(ExecutorTest, RejectsCancellationOfMissingPoint) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     EXPECT_FALSE(executor.cancel_danger_point(Coordinate{ 1, 2 }));
     EXPECT_FALSE(executor.cancel_clean_point(Coordinate{ 1, 2 }));
@@ -459,7 +492,8 @@ TEST(ExecutorTest, RejectsCancellationOfMissingPoint) {
 TEST(ExecutorTest, SharesSixteenSlotsAcrossPointKinds) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     for (int x = 0; x < 8; ++x) {
         EXPECT_TRUE(executor.configure_danger_point(Coordinate{ x, 0 }));
@@ -475,7 +509,8 @@ TEST(ExecutorTest, SharesSixteenSlotsAcrossPointKinds) {
 TEST(ExecutorTest, ReusesSlotAfterCancellation) {
     StubAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
 
     for (int x = 0; x < 16; ++x) {
         EXPECT_TRUE(executor.configure_danger_point(Coordinate{ x, 0 }));
@@ -489,7 +524,8 @@ TEST(ExecutorTest, ReusesSlotAfterCancellation) {
 TEST(ExecutorTest, AlertsAtMultipleConfiguredDangerPoints) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
     ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
     ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
@@ -507,7 +543,8 @@ TEST(ExecutorTest, AlertsAtMultipleConfiguredDangerPoints) {
 TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
     RecordingAlert alert;
     StubClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
     ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
     ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
@@ -526,7 +563,8 @@ TEST(ExecutorTest, StopsAlertingAtCancelledDangerPoint) {
 TEST(ExecutorTest, CleansAtMultipleConfiguredCleanPoints) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
     ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
     ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 2 }));
@@ -543,7 +581,8 @@ TEST(ExecutorTest, CleansAtMultipleConfiguredCleanPoints) {
 TEST(ExecutorTest, StopsCleaningAtCancelledCleanPoint) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
     ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
     ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 2 }));
@@ -562,7 +601,8 @@ TEST(ExecutorTest, StopsCleaningAtCancelledCleanPoint) {
 TEST(ExecutorTest, ReleasesSlotAfterSuccessfulCleaning) {
     StubAlert alert;
     RecordingClean clean;
-    Executor executor{ alert, clean };
+    StubWifi wifi;
+    Executor executor{ alert, clean, wifi };
     executor.initialize(RobotConfig{});
     for (int x = 1; x <= 15; ++x) {
         ASSERT_TRUE(executor.configure_danger_point(Coordinate{ x, 100 }));

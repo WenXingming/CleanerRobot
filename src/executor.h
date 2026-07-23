@@ -7,6 +7,7 @@
 #include "clean.h"
 #include "config.h"
 #include "pose.h"
+#include "wifi.h"
 
 enum class Command {
     TurnLeft,
@@ -21,7 +22,7 @@ private:
     enum class PointKind;
     struct ConfiguredPoint;
 public:
-    Executor(Alert& alert, Clean& clean);
+    Executor(Alert& alert, Clean& clean, Wifi& wifi);
 
     void initialize(RobotConfig config);
     Pose current_pose() const;
@@ -60,6 +61,7 @@ private:
 
     Alert& alert_;
     Clean& clean_;
+    Wifi& wifi_;
     Pose pose_;
     std::vector<ConfiguredPoint> configured_points_;
 };
