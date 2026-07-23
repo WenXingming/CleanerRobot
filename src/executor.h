@@ -74,10 +74,10 @@ private:
 
     static constexpr std::size_t kMaxConfiguredPoints{ 16 };
 
-    Alert& alert_;
+    Alert& alert_; // 依赖注入抽象接口
     Clean& clean_;
     Wifi& wifi_;
     Pose pose_;
     WifiMessageFormat wifi_message_format_{ WifiMessageFormat::Json };
-    std::vector<ConfiguredPoint> configured_points_;
+    std::vector<ConfiguredPoint> configured_points_; // 需求点较少，可以使用 vector 直接线性查找，无性能损失
 };

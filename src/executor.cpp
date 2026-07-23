@@ -10,7 +10,9 @@ constexpr int kDangerCoordinateAlertType = 3;
 }  // namespace
 
 Executor::Executor(Alert& alert, Clean& clean, Wifi& wifi)
-    : alert_(alert), clean_(clean), wifi_(wifi) {
+    : alert_(alert)
+    , clean_(clean)
+    , wifi_(wifi) {
 }
 
 void Executor::initialize(RobotConfig config, WifiConfig wifi_config) {
@@ -79,15 +81,16 @@ bool Executor::cancel_clean_point(Coordinate point) {
 }
 
 bool Executor::configure_point(Coordinate point, PointKind kind) {
+    if (configured_points_.size() >= kMaxConfiguredPoints) {
+        return false;
+    }
+
     const auto duplicate = std::find_if(
         configured_points_.begin(), configured_points_.end(),
         [point](const ConfiguredPoint& configured_point) {
             return configured_point.coordinate == point;
         });
     if (duplicate != configured_points_.end()) {
-        return false;
-    }
-    if (configured_points_.size() >= kMaxConfiguredPoints) {
         return false;
     }
 
@@ -276,11 +279,7 @@ void Executor::send_json_status(Activity activity) {
 }
 
 void Executor::send_binary_status(Activity activity) {
-    const WifiMsg message{
-        pose_.position.x,
-        pose_.position.y,
-        wifi_action(activity),
-    };
+    const WifiMsg message{ pose_.position.x, pose_.position.y, wifi_action(activity) };
     wifi_.send_msg(&message);
 }
 
