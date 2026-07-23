@@ -45,8 +45,7 @@ void Executor::execute(Command command) {
         break;
     }
 
-    alert_if_at_danger_point();
-    clean_if_at_clean_point();
+    trigger_activity_at_current_position();
 }
 
 bool Executor::configure_danger_point(Coordinate point) {
@@ -197,32 +196,28 @@ void Executor::move_backward() {
     }
 }
 
-void Executor::alert_if_at_danger_point() {
-    const bool at_danger_point = std::any_of(
+Executor::Activity Executor::trigger_activity_at_current_position() {
+    const auto configured_point = std::find_if(
         configured_points_.begin(), configured_points_.end(),
         [this](const ConfiguredPoint& configured_point) {
-            return configured_point.kind == PointKind::Danger &&
-                configured_point.coordinate == pose_.position;
+            return configured_point.coordinate == pose_.position;
         });
-    if (at_danger_point) {
+    if (configured_point == configured_points_.end()) {
+        return Activity::None;
+    }
+
+    switch (configured_point->kind) {
+    case PointKind::Danger:
         alert_.alert(kDangerCoordinateAlertType,
-            pose_.position.x, 
+            pose_.position.x,
             pose_.position.y);
-    }
-}
-
-void Executor::clean_if_at_clean_point() {
-    const auto clean_point = std::find_if(
-        configured_points_.begin(), configured_points_.end(),
-        [this](const ConfiguredPoint& configured_point) {
-            return configured_point.kind == PointKind::Clean &&
-                configured_point.coordinate == pose_.position;
-        });
-    if (clean_point == configured_points_.end()) {
-        return;
+        return Activity::Alert;
+    case PointKind::Clean:
+        const Coordinate point = configured_point->coordinate;
+        clean_.clean(point.x, point.y);
+        cancel_clean_point(point);
+        return Activity::Clean;
     }
 
-    const Coordinate point = clean_point->coordinate;
-    clean_.clean(point.x, point.y);
-    cancel_clean_point(point);
+    return Activity::None;
 }

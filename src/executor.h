@@ -19,6 +19,7 @@ enum class Command {
 
 class Executor {
 private:
+    enum class Activity;
     enum class PointKind;
     struct ConfiguredPoint;
 public:
@@ -40,13 +41,18 @@ private:
     void move_forward();
     void move_backward();
 
-    void alert_if_at_danger_point();
-    void clean_if_at_clean_point();
+    Activity trigger_activity_at_current_position();
 
     bool configure_point(Coordinate point, PointKind kind);
     bool cancel_point(Coordinate point, PointKind kind);
 
 private:
+    enum class Activity {
+        None,
+        Alert,
+        Clean,
+    };
+
     enum class PointKind {
         Danger,
         Clean,
