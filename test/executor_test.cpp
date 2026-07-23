@@ -673,6 +673,46 @@ TEST(ExecutorTest, SendsNoneActivityBinaryMessageAfterMovement) {
     EXPECT_EQ(wifi.last_msg.action, 0);
 }
 
+// 测试二进制模式下到达告警点只发送 action 为 1 的 WifiMsg。
+TEST(ExecutorTest, SendsAlertActivityBinaryMessageAtDangerPoint) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    WifiConfig wifi_config;
+    wifi_config.set_message_format(WifiMessageFormat::Binary);
+    executor.initialize(RobotConfig{}, wifi_config);
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 0);
+    ASSERT_EQ(wifi.msg_call_count, 1);
+    EXPECT_EQ(wifi.last_msg.x, 0);
+    EXPECT_EQ(wifi.last_msg.y, 1);
+    EXPECT_EQ(wifi.last_msg.action, 1);
+}
+
+// 测试二进制模式下到达清扫点只发送 action 为 2 的 WifiMsg。
+TEST(ExecutorTest, SendsCleanActivityBinaryMessageAtCleanPoint) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    WifiConfig wifi_config;
+    wifi_config.set_message_format(WifiMessageFormat::Binary);
+    executor.initialize(RobotConfig{}, wifi_config);
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 0);
+    ASSERT_EQ(wifi.msg_call_count, 1);
+    EXPECT_EQ(wifi.last_msg.x, 0);
+    EXPECT_EQ(wifi.last_msg.y, 1);
+    EXPECT_EQ(wifi.last_msg.action, 2);
+}
+
 // 测试到达告警点后通过 Wifi 发送 alert 行为的 JSON。
 TEST(ExecutorTest, SendsAlertActivityJsonAtDangerPoint) {
     StubAlert alert;
