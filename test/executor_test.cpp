@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include <string>
+
 #include "executor.h"
 
 namespace {
@@ -19,6 +21,16 @@ public:
     void send_json(const char*) override {}
 };
 
+class RecordingWifi : public Wifi {
+public:
+    void send_json(const char* json) override {
+        ++call_count;
+        last_json = json;
+    }
+
+    int call_count{ 0 };
+    std::string last_json;
+};
 
 class RecordingAlert : public Alert {
 public:
@@ -614,4 +626,51 @@ TEST(ExecutorTest, ReleasesSlotAfterSuccessfulCleaning) {
 
     EXPECT_EQ(clean.call_count, 1);
     EXPECT_TRUE(executor.configure_danger_point(Coordinate{ 100, 100 }));
+}
+
+// 测试普通移动后通过 Wifi 发送当前位置和 none 行为的 JSON。
+TEST(ExecutorTest, SendsNoneActivityJsonAfterMovement) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 1);
+    EXPECT_EQ(wifi.last_json,
+        R"({ "x": 0, "y": 1, "action": "none" })");
+}
+
+// 测试到达告警点后通过 Wifi 发送 alert 行为的 JSON。
+TEST(ExecutorTest, SendsAlertActivityJsonAtDangerPoint) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 1);
+    EXPECT_EQ(wifi.last_json,
+        R"({ "x": 0, "y": 1, "action": "alert" })");
+}
+
+// 测试到达清扫点后通过 Wifi 发送 clean 行为的 JSON。
+TEST(ExecutorTest, SendsCleanActivityJsonAtCleanPoint) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 1);
+    EXPECT_EQ(wifi.last_json,
+        R"({ "x": 0, "y": 1, "action": "clean" })");
 }

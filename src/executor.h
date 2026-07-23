@@ -42,6 +42,7 @@ private:
     void move_backward();
 
     Activity trigger_activity_at_current_position();
+    void send_status(Activity activity);
 
     bool configure_point(Coordinate point, PointKind kind);
     bool cancel_point(Coordinate point, PointKind kind);

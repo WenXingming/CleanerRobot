@@ -1,6 +1,7 @@
 #include "executor.h"
 
 #include <algorithm>
+#include <string>
 
 namespace {
 
@@ -45,7 +46,8 @@ void Executor::execute(Command command) {
         break;
     }
 
-    trigger_activity_at_current_position();
+    const Activity activity = trigger_activity_at_current_position();
+    send_status(activity);
 }
 
 bool Executor::configure_danger_point(Coordinate point) {
@@ -220,4 +222,25 @@ Executor::Activity Executor::trigger_activity_at_current_position() {
     }
 
     return Activity::None;
+}
+
+void Executor::send_status(Activity activity) {
+    const char* action = "none";
+    switch (activity) {
+    case Activity::None:
+        action = "none";
+        break;
+    case Activity::Alert:
+        action = "alert";
+        break;
+    case Activity::Clean:
+        action = "clean";
+        break;
+    }
+
+    const std::string json =
+        "{ \"x\": " + std::to_string(pose_.position.x) +
+        ", \"y\": " + std::to_string(pose_.position.y) +
+        ", \"action\": \"" + action + "\" }";
+    wifi_.send_json(json.c_str());
 }
