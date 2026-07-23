@@ -5,10 +5,11 @@
 
 #include "alert.h"
 #include "clean.h"
-#include "config.h"
+#include "robot_config.h"
 #include "pose.h"
 #include "wifi.h"
 
+// 公共类型放在类外。Controller 或未来的调用方都需要构造它
 enum class Command {
     TurnLeft,
     TurnRight,

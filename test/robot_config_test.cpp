@@ -2,7 +2,7 @@
 
 #include <stdexcept>
 
-#include "config.h"
+#include "robot_config.h"
 
 // 测试默认机器人配置是否没有设置危险坐标。
 TEST(RobotConfigTest, HasNoDangerPointByDefault) {
