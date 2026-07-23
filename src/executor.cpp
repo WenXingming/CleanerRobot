@@ -10,7 +10,8 @@ constexpr int kDangerCoordinateAlertType = 3;
 }  // namespace
 
 Executor::Executor(Alert& alert, Clean& clean, Wifi& wifi)
-    : alert_(alert), clean_(clean), wifi_(wifi) {}
+    : alert_(alert), clean_(clean), wifi_(wifi) {
+}
 
 void Executor::initialize(RobotConfig config) {
     pose_ = config.initial_pose();
@@ -208,20 +209,27 @@ Executor::Activity Executor::trigger_activity_at_current_position() {
         return Activity::None;
     }
 
+    Activity res = Activity::None;
     switch (configured_point->kind) {
     case PointKind::Danger:
-        alert_.alert(kDangerCoordinateAlertType,
-            pose_.position.x,
-            pose_.position.y);
-        return Activity::Alert;
+        trigger_alert(configured_point->coordinate);
+        res = Activity::Alert;
+        break;
     case PointKind::Clean:
-        const Coordinate point = configured_point->coordinate;
-        clean_.clean(point.x, point.y);
-        cancel_clean_point(point);
-        return Activity::Clean;
+        trigger_clean(configured_point->coordinate);
+        res = Activity::Clean;
+        break;
     }
+    return res;
+}
 
-    return Activity::None;
+void Executor::trigger_alert(Coordinate point) {
+    alert_.alert(kDangerCoordinateAlertType, point.x, point.y);
+}
+
+void Executor::trigger_clean(Coordinate point) {
+    clean_.clean(point.x, point.y);
+    cancel_clean_point(point);
 }
 
 void Executor::send_status(Activity activity) {
