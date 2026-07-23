@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include <string>
+#include <vector>
 
 #include "executor.h"
 
@@ -26,10 +27,12 @@ public:
     void send_json(const char* json) override {
         ++call_count;
         last_json = json;
+        messages.push_back(last_json);
     }
 
     int call_count{ 0 };
     std::string last_json;
+    std::vector<std::string> messages;
 };
 
 class RecordingAlert : public Alert {
@@ -673,4 +676,125 @@ TEST(ExecutorTest, SendsCleanActivityJsonAtCleanPoint) {
     EXPECT_EQ(wifi.call_count, 1);
     EXPECT_EQ(wifi.last_json,
         R"({ "x": 0, "y": 1, "action": "clean" })");
+}
+
+// 测试转向后坐标不变时仍会上报当前位置和 none 行为。
+TEST(ExecutorTest, SendsUnchangedPositionJsonAfterTurn) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(
+        RobotConfig{ Pose{ Coordinate{ 2, 3 }, Heading::North } });
+
+    executor.execute(Command::TurnRight);
+
+    EXPECT_EQ(wifi.call_count, 1);
+    EXPECT_EQ(wifi.last_json,
+        R"({ "x": 2, "y": 3, "action": "none" })");
+}
+
+// 测试负坐标能够按 JSON 数字格式正确上报。
+TEST(ExecutorTest, SendsNegativeCoordinatesInJson) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(
+        RobotConfig{ Pose{ Coordinate{ -2, -3 }, Heading::North } });
+
+    executor.execute(Command::Forward);
+
+    EXPECT_EQ(wifi.call_count, 1);
+    EXPECT_EQ(wifi.last_json,
+        R"({ "x": -2, "y": -2, "action": "none" })");
+}
+
+// 测试连续执行命令时 Wifi 按执行顺序逐条上报坐标和行为。
+TEST(ExecutorTest, SendsJsonSequenceForConsecutiveCommands) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 2 }));
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::Forward);
+    executor.execute(Command::Backward);
+
+    ASSERT_EQ(wifi.call_count, 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": 2, "action": "alert" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+}
+
+// 测试在同一告警点重复执行命令时 Wifi 每次都上报 alert 行为。
+TEST(ExecutorTest, RepeatsAlertActivityJsonAtSameDangerPoint) {
+    StubAlert alert;
+    StubClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_danger_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::TurnRight);
+    executor.execute(Command::TurnLeft);
+
+    ASSERT_EQ(wifi.call_count, 3);
+    for (const auto& message : wifi.messages) {
+        EXPECT_EQ(message,
+            R"({ "x": 0, "y": 1, "action": "alert" })");
+    }
+}
+
+// 测试清扫点被消费后离开并返回时不再重复清扫且上报 none。
+TEST(ExecutorTest, ReportsNoneAfterReturningToConsumedCleanPoint) {
+    StubAlert alert;
+    RecordingClean clean;
+    RecordingWifi wifi;
+    Executor executor{ alert, clean, wifi };
+    executor.initialize(RobotConfig{});
+    ASSERT_TRUE(executor.configure_clean_point(Coordinate{ 0, 1 }));
+
+    executor.execute(Command::Forward);
+    executor.execute(Command::Forward);
+    executor.execute(Command::Backward);
+
+    ASSERT_EQ(clean.call_count, 1);
+    ASSERT_EQ(wifi.call_count, 3);
+    EXPECT_EQ(wifi.messages[0],
+        R"({ "x": 0, "y": 1, "action": "clean" })");
+    EXPECT_EQ(wifi.messages[1],
+        R"({ "x": 0, "y": 2, "action": "none" })");
+    EXPECT_EQ(wifi.messages[2],
+        R"({ "x": 0, "y": 1, "action": "none" })");
+}
+
+// 测试北、南、东、西四个方向移动后上报的坐标均为最新位置。
+TEST(ExecutorTest, ReportsCoordinatesForAllMovementDirections) {
+    const auto expect_json = [](Heading heading, int x, int y) {
+        StubAlert alert;
+        StubClean clean;
+        RecordingWifi wifi;
+        Executor executor{ alert, clean, wifi };
+        executor.initialize(RobotConfig{ Pose{ Coordinate{}, heading } });
+
+        executor.execute(Command::Forward);
+
+        ASSERT_EQ(wifi.call_count, 1);
+        EXPECT_EQ(wifi.last_json,
+            "{ \"x\": " + std::to_string(x) +
+            ", \"y\": " + std::to_string(y) +
+            ", \"action\": \"none\" }");
+    };
+
+    expect_json(Heading::North, 0, 1);
+    expect_json(Heading::South, 0, -1);
+    expect_json(Heading::East, 1, 0);
+    expect_json(Heading::West, -1, 0);
 }
